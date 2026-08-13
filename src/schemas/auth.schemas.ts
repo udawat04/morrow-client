@@ -1,0 +1,38 @@
+import { z } from "zod";
+
+export const loginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export const signupSchema = z.object({
+  pgName: z.string().trim().min(2, "PG name is required").max(150),
+  pgAddress: z.string().trim().min(3, "PG address is required").max(500),
+  gateOpeningTime: z.string().trim().optional(),
+  gateClosingTime: z.string().trim().optional(),
+  ownerName: z.string().trim().min(2, "Owner name is required").max(100),
+  ownerEmail: z.string().trim().email("Enter a valid owner email"),
+  ownerPhone: z.string().trim().min(7, "Owner phone is required").max(20),
+  password: z.string().min(8, "Password must contain at least 8 characters").max(128),
+  ownerLivesInPG: z.boolean(),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().trim().min(32, "Invalid reset token"),
+    newPassword: z.string().min(8, "Password must contain at least 8 characters").max(128),
+    confirmPassword: z.string().min(8, "Confirm your new password"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords do not match",
+  });
+
+export type LoginFormValues = z.infer<typeof loginSchema>;
+export type SignupFormValues = z.infer<typeof signupSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
