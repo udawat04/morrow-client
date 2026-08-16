@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useState, useMemo, useRef } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useState, useMemo, useRef, useCallback } from "react";
 import {
   Pressable,
   ScrollView,
@@ -24,7 +24,12 @@ import {
   useCurrentRents,
   useRefreshRentStatuses,
   useAddRentPayment,
+  useMemberRent,
 } from "../../../src/hooks/use-rents";
+import { useMember } from "../../../src/hooks/use-members";
+import { FormField, Choice } from "../../../src/components/common/FormField";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useEffect } from "react";
 import { getApiErrorMessage } from "../../../src/utils/api-error";
 import { useToast } from "../../../src/components/ui/Toast";
 
@@ -35,19 +40,69 @@ export default function RentScreen() {
   const refresh = useRefreshRentStatuses();
   const addPaymentMutation = useAddRentPayment();
   const toast = useToast();
+  const insets = useSafeAreaInsets();
+  const [recordPaymentMemberId, setRecordPaymentMemberId] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      void q.refetch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [q.refetch])
+  );
 
   // Animations & UI state
-  const spinValue = useRef(new Animated.Value(0)).current;
+  const [spinValue] = useState(() => new Animated.Value(0));
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [refreshCaption, setRefreshCaption] = useState("Last updated just now");
 
-  // Modal payment form state
-  const [selectedRent, setSelectedRent] = useState<any | null>(null);
-  const [amountStr, setAmountStr] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "UPI">("CASH");
-  const [noteStr, setNoteStr] = useState("");
-  const [modalError, setModalError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Group all rents by memberId
+  const groupedRents = useMemo(() => {
+    const rawRents = Array.isArray(q.data) ? q.data : [];
+    const activeRents = rawRents.filter((r: any) => {
+      const member = r.memberId && typeof r.memberId === "object" ? r.memberId : {};
+      return member.status !== "CHECKED_OUT";
+    });
+
+    const groups: { [memberId: string]: any } = {};
+
+    activeRents.forEach((r: any) => {
+      const member = r.memberId && typeof r.memberId === "object" ? r.memberId : {};
+      const memberId = member._id;
+      if (!memberId) return;
+
+      if (!groups[memberId]) {
+        groups[memberId] = {
+          _id: memberId,
+          member,
+          memberId,
+          cycles: [],
+          totalRentAmount: 0,
+          totalPaidAmount: 0,
+          totalRemainingAmount: 0,
+        };
+      }
+
+      groups[memberId].cycles.push(r);
+      groups[memberId].totalRentAmount += r.rentAmount || 0;
+      groups[memberId].totalPaidAmount += r.paidAmount || 0;
+      groups[memberId].totalRemainingAmount += r.remainingAmount || 0;
+    });
+
+    return Object.values(groups).map((group: any) => {
+      const statuses = group.cycles.map((c: any) => c.status);
+      let overallStatus = "PAID";
+      if (statuses.some((s: string) => s === "PENDING" || s === "OVERDUE")) {
+        overallStatus = "DUE";
+      } else if (statuses.some((s: string) => s === "PARTIAL")) {
+        overallStatus = "PARTIAL";
+      }
+
+      return {
+        ...group,
+        status: overallStatus,
+      };
+    });
+  }, [q.data]);
 
   // Trigger spin animation and update status
   const handleRefresh = async () => {
@@ -72,56 +127,9 @@ export default function RentScreen() {
     outputRange: ["0deg", "360deg"],
   });
 
-  // Modal handlers
-  const openRecordPaymentModal = (rent: any) => {
-    setSelectedRent(rent);
-    setAmountStr(String(rent.remainingAmount || 0));
-    setPaymentMethod("CASH");
-    setNoteStr("");
-    setModalError("");
-  };
-
-  const closeModal = () => {
-    setSelectedRent(null);
-  };
-
-  const submitPayment = async () => {
-    if (!selectedRent) return;
-
-    setModalError("");
-    const amount = Number(amountStr);
-
-    if (isNaN(amount) || amount <= 0) {
-      setModalError("Amount must be greater than 0");
-      return;
-    }
-
-    if (amount > selectedRent.remainingAmount) {
-      setModalError(`Maximum payable amount is ₹${selectedRent.remainingAmount}`);
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      await addPaymentMutation.mutateAsync({
-        rentId: selectedRent._id,
-        input: {
-          amount,
-          paymentMethod,
-          note: noteStr.trim() || undefined,
-        },
-      });
-      closeModal();
-    } catch (e) {
-      setModalError(getApiErrorMessage(e, "Unable to record payment."));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   // WhatsApp Reminder handler
-  const triggerWhatsAppReminder = (r: any) => {
-    const member = r.memberId && typeof r.memberId === "object" ? r.memberId : {};
+  const triggerWhatsAppReminder = (g: any) => {
+    const member = g.member;
     const memberName = member.name || "Member";
     const phone = member.whatsappNumber || member.phone || "";
 
@@ -135,10 +143,9 @@ export default function RentScreen() {
 
     const roomNumber = member.roomId && typeof member.roomId === "object" ? member.roomId.roomNumber : "";
     const roomText = roomNumber ? `Room ${roomNumber}` : "your room";
-    const pendingAmount = Number(r.remainingAmount || 0).toLocaleString("en-IN");
-    const rentAmount = Number(r.rentAmount || 0).toLocaleString("en-IN");
+    const pendingAmount = Number(g.totalRemainingAmount || 0).toLocaleString("en-IN");
 
-    const message = `Hi ${memberName}, this is a friendly reminder that your rent of ₹${rentAmount} for ${roomText} is pending. Remaining balance: ₹${pendingAmount}. Please pay via UPI or Cash. Thank you!`;
+    const message = `Hi ${memberName}, this is a friendly reminder that your outstanding rent of ₹${pendingAmount} for ${roomText} is pending. Please pay via UPI or Cash. Thank you!`;
 
     const url = `whatsapp://send?phone=${formattedPhone}&text=${encodeURIComponent(message)}`;
     Linking.canOpenURL(url).then((supported) => {
@@ -160,39 +167,28 @@ export default function RentScreen() {
     );
   }
 
-  const rents = (Array.isArray(q.data) ? q.data : []).filter((r: any) => {
-    const member = r.memberId && typeof r.memberId === "object" ? r.memberId : {};
-    return member.status !== "CHECKED_OUT";
-  });
-
   // Calculate totals
-  const collectedTotal = rents.reduce((sum, r) => sum + (r.paidAmount || 0), 0);
-  const pendingTotal = rents.reduce((sum, r) => sum + (r.remainingAmount || 0), 0);
+  const collectedTotal = groupedRents.reduce((sum, g) => sum + g.totalPaidAmount, 0);
+  const pendingTotal = groupedRents.reduce((sum, g) => sum + g.totalRemainingAmount, 0);
 
   // Filter counts
-  const allCount = rents.length;
-  const paidCount = rents.filter((r) => r.status === "PAID").length;
-  const partialCount = rents.filter((r) => r.status === "PARTIAL").length;
-  const dueCount = rents.filter((r) => r.status === "PENDING" || r.status === "OVERDUE").length;
+  const allCount = groupedRents.length;
+  const paidCount = groupedRents.filter((g) => g.status === "PAID").length;
+  const partialCount = groupedRents.filter((g) => g.status === "PARTIAL").length;
+  const dueCount = groupedRents.filter((g) => g.status === "DUE").length;
 
   // Filtered list
-  const filteredRents = rents.filter((r) => {
+  const filteredRents = groupedRents.filter((g) => {
     if (statusFilter === "ALL") return true;
-    if (statusFilter === "PAID") return r.status === "PAID";
-    if (statusFilter === "PARTIAL") return r.status === "PARTIAL";
-    if (statusFilter === "DUE") return r.status === "PENDING" || r.status === "OVERDUE";
+    if (statusFilter === "PAID") return g.status === "PAID";
+    if (statusFilter === "PARTIAL") return g.status === "PARTIAL";
+    if (statusFilter === "DUE") return g.status === "DUE";
     return true;
   });
 
-  // Modal details resolving
-  const selectedRentMember = selectedRent?.memberId && typeof selectedRent.memberId === "object" ? selectedRent.memberId : {};
-  const selectedRentMemberName = selectedRentMember.name || "Member";
-  const selectedRentRoomNumber = selectedRentMember.roomId && typeof selectedRentMember.roomId === "object" ? selectedRentMember.roomId.roomNumber : "";
-  const selectedRentRoomText = selectedRentRoomNumber ? `Room ${selectedRentRoomNumber}` : "No Room Assigned";
-
   return (
     <View className="flex-1 bg-bone">
-      <ScrollView contentContainerClassName="p-5 pb-28">
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}>
         {/* Title Top Bar */}
         <View className="mb-4 mt-4">
           <Text className="font-fraunces font-bold text-3xl text-ink-dark">Rent</Text>
@@ -304,7 +300,7 @@ export default function RentScreen() {
         </View>
 
         {/* Member Rent List */}
-        {rents.length === 0 ? (
+        {groupedRents.length === 0 ? (
           <View
             style={{
               paddingVertical: 40,
@@ -379,8 +375,8 @@ export default function RentScreen() {
             </Text>
           </View>
         ) : (
-          filteredRents.map((r: any) => {
-            const member = r.memberId && typeof r.memberId === "object" ? r.memberId : {};
+          filteredRents.map((g: any) => {
+            const member = g.member;
             const memberName = member.name || "Member";
 
             // Initials
@@ -403,9 +399,9 @@ export default function RentScreen() {
             const roomNumber = member.roomId && typeof member.roomId === "object" ? member.roomId.roomNumber : "";
             const roomText = roomNumber ? `Room ${roomNumber}` : "No Room";
 
-            const rentStatus = typeof r?.status === "string" ? r.status : "PENDING";
-            const remainingAmount = Number.isFinite(Number(r?.remainingAmount)) ? Number(r.remainingAmount) : 0;
-            const rentAmount = Number.isFinite(Number(r?.rentAmount)) ? Number(r.rentAmount) : 0;
+            const rentStatus = g.status;
+            const remainingAmount = g.totalRemainingAmount;
+            const rentAmount = g.totalRentAmount;
 
             // Status chip styles
             let statusText = "Due";
@@ -426,8 +422,8 @@ export default function RentScreen() {
 
             return (
               <Pressable
-                key={r._id}
-                onPress={() => router.push(`/pg-owner/rent/${r._id}`)}
+                key={g.memberId}
+                onPress={() => router.push(`/pg-owner/members/${g.memberId}/rent`)}
                 className="bg-white rounded-[20px] border border-line p-5 mb-4 shadow-sm active:opacity-95"
               >
                 {/* Top Section */}
@@ -458,13 +454,13 @@ export default function RentScreen() {
                 {/* Details Section */}
                 <View className="border-t border-line pt-3 flex-row justify-between items-center">
                   <View>
-                    <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">Rent amount</Text>
+                    <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">Rent</Text>
                     <Text className="font-plex text-ink-dark font-semibold text-sm mt-1">
-                      ₹{rentAmount.toLocaleString("en-IN")}
+                      ₹{(member.rentAmount || 0).toLocaleString("en-IN")}
                     </Text>
                   </View>
                   <View className="items-end">
-                    <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">Pending</Text>
+                    <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">Total Pending</Text>
                     <Text className={`font-plex font-semibold text-sm mt-1 ${remainingAmount > 0 ? "text-rose" : "text-sage"}`}>
                       ₹{remainingAmount.toLocaleString("en-IN")}
                     </Text>
@@ -479,7 +475,7 @@ export default function RentScreen() {
                     </View>
                   ) : (
                     <Pressable
-                      onPress={() => openRecordPaymentModal(r)}
+                      onPress={() => setRecordPaymentMemberId(g.memberId)}
                       className="flex-1 bg-ink-dark rounded-[12px] py-3 items-center justify-center active:opacity-90"
                     >
                       <Text className="text-white font-inter font-bold text-xs">Record payment</Text>
@@ -488,7 +484,7 @@ export default function RentScreen() {
 
                   {!isPaid && (
                     <Pressable
-                      onPress={() => triggerWhatsAppReminder(r)}
+                      onPress={() => triggerWhatsAppReminder(g)}
                       className="w-11 h-11 rounded-[12px] bg-wa-soft items-center justify-center active:opacity-80"
                     >
                       <Ionicons name="logo-whatsapp" size={20} color="#2F7A4D" />
@@ -501,106 +497,280 @@ export default function RentScreen() {
         )}
       </ScrollView>
 
-      {/* Bottom Sheet Record Payment Modal */}
-      <Modal
-        visible={!!selectedRent}
-        transparent={true}
-        animationType="slide"
-        statusBarTranslucent
-        onRequestClose={closeModal}
-      >
-        <View className="flex-1 justify-end bg-black/50">
-          <Pressable className="flex-1" onPress={closeModal} />
-          <View className="bg-white rounded-t-[32px] p-6 pb-10 max-h-[85%] border-t border-line">
-            {/* Modal Drag Handle */}
-            <View className="w-9 h-1 bg-line rounded-full mx-auto mb-4" />
+      {recordPaymentMemberId && (
+        <RecordPaymentModal
+          memberId={recordPaymentMemberId}
+          onClose={() => setRecordPaymentMemberId(null)}
+          onSuccess={() => {
+            setRecordPaymentMemberId(null);
+            void q.refetch();
+          }}
+        />
+      )}
+    </View>
+  );
+}
 
-            {/* Modal Header */}
-            <Text className="font-fraunces font-bold text-xl text-ink-dark">Record payment</Text>
-            <Text className="font-inter text-xs text-ink-soft mt-1 mb-5">
-              {selectedRentMemberName} · {selectedRentRoomText}
-            </Text>
+function RecordPaymentModal({
+  memberId,
+  onClose,
+  onSuccess,
+}: {
+  memberId: string;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const memberQuery = useMember(memberId);
+  const rentsQuery = useMemberRent(memberId);
+  const addPaymentMutation = useAddRentPayment();
+  const toast = useToast();
 
-            {/* Amount Field */}
-            <Text className="font-inter font-bold text-[10px] text-ink-dark uppercase tracking-wider mb-2 ml-0.5">
-              Amount received (₹)
-            </Text>
-            <TextInput
-              className="w-full border border-line rounded-[12px] p-3.5 text-base font-plex text-ink-dark bg-bone mb-4"
-              keyboardType="numeric"
-              value={amountStr}
-              onChangeText={setAmountStr}
-              placeholder="e.g. 5000"
-              placeholderTextColor="#8A8776"
-            />
+  const [selectedCycleId, setSelectedCycleId] = useState<string | null>(null);
+  const [amount, setAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "UPI">("CASH");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-            {/* Payment Method selector */}
-            <Text className="font-inter font-bold text-[10px] text-ink-dark uppercase tracking-wider mb-2 ml-0.5">
-              Payment method
-            </Text>
-            <View className="flex-row gap-2 mb-4">
-              <Pressable
-                onPress={() => setPaymentMethod("CASH")}
-                className={`flex-1 py-3 rounded-[12px] border items-center justify-center ${
-                  paymentMethod === "CASH"
-                    ? "bg-ink-dark border-ink-dark"
-                    : "bg-white border-line"
-                }`}
-              >
-                <Text className={`font-inter font-bold text-xs ${paymentMethod === "CASH" ? "text-white" : "text-ink-soft"}`}>
-                  Cash
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setPaymentMethod("UPI")}
-                className={`flex-1 py-3 rounded-[12px] border items-center justify-center ${
-                  paymentMethod === "UPI"
-                    ? "bg-ink-dark border-ink-dark"
-                    : "bg-white border-line"
-                }`}
-              >
-                <Text className={`font-inter font-bold text-xs ${paymentMethod === "UPI" ? "text-white" : "text-ink-soft"}`}>
-                  UPI / Online
-                </Text>
-              </Pressable>
-            </View>
+  const sortedCycles = useMemo(() => {
+    return Array.isArray(rentsQuery.data)
+      ? [...rentsQuery.data].sort(
+          (a, b) =>
+            new Date(b.billingPeriodStart).getTime() -
+            new Date(a.billingPeriodStart).getTime()
+        )
+      : [];
+  }, [rentsQuery.data]);
 
-            {/* Note Field */}
-            <Text className="font-inter font-bold text-[10px] text-ink-dark uppercase tracking-wider mb-2 ml-0.5">
-              Transaction Notes
-            </Text>
-            <TextInput
-              className="w-full border border-line rounded-[12px] p-3 text-xs font-inter text-ink-dark bg-bone mb-5"
-              placeholder="e.g. Paid first installment"
-              placeholderTextColor="#8A8776"
-              value={noteStr}
-              onChangeText={setNoteStr}
-              multiline
-              numberOfLines={2}
-              style={{ textAlignVertical: "top" }}
-            />
+  // Default selection to oldest unpaid month or latest if all paid
+  useEffect(() => {
+    if (sortedCycles.length > 0 && !selectedCycleId) {
+      const oldestUnpaid = [...sortedCycles]
+        .reverse()
+        .find((c: any) => c.status !== "PAID" && c.remainingAmount > 0);
+      setSelectedCycleId(oldestUnpaid?._id || sortedCycles[0]?._id);
+    }
+  }, [sortedCycles, selectedCycleId]);
 
-            {/* Error messaging */}
-            {modalError ? (
-              <Text className="font-inter text-xs text-rose font-semibold mb-4 ml-0.5">{modalError}</Text>
-            ) : null}
+  const selectedCycle = useMemo(() => {
+    return sortedCycles.find((c: any) => c._id === selectedCycleId);
+  }, [sortedCycles, selectedCycleId]);
 
-            {/* Actions */}
-            <Pressable
-              onPress={submitPayment}
-              disabled={isSubmitting}
-              className="w-full bg-brass py-4 rounded-[12px] items-center justify-center mb-3 active:opacity-90 flex-row gap-2"
-            >
-              {isSubmitting && <ActivityIndicator size="small" color="#fff" />}
-              <Text className="text-white font-inter font-bold text-sm">Save payment</Text>
-            </Pressable>
+  // Prefill amount when cycle changes
+  useEffect(() => {
+    if (selectedCycle) {
+      setAmount(String(selectedCycle.remainingAmount));
+    }
+  }, [selectedCycle]);
 
-            <Pressable onPress={closeModal} className="w-full py-2 items-center justify-center">
-              <Text className="text-ink-soft font-inter font-semibold text-sm">Cancel</Text>
-            </Pressable>
+  if (memberQuery.isPending || rentsQuery.isPending) {
+    return (
+      <Modal visible transparent animationType="slide">
+        <View className="flex-1 justify-end bg-black/40">
+          <View className="bg-white rounded-t-[32px] p-6 items-center justify-center min-h-[500px]">
+            <ActivityIndicator size="large" color="#A9782E" />
+            <Text className="font-inter text-xs text-[#8A8776] mt-3">Loading details...</Text>
           </View>
         </View>
       </Modal>
-    </View>
+    );
+  }
+
+  if (memberQuery.isError || !memberQuery.data) {
+    return (
+      <Modal visible transparent animationType="slide">
+        <View className="flex-1 justify-end bg-black/40">
+          <View className="bg-white rounded-t-[32px] p-6 items-center justify-center min-h-[300px]">
+            <Text className="font-inter text-xs text-rose mb-4">Failed to load member info.</Text>
+            <TouchableOpacity onPress={onClose} className="bg-ink-dark px-4 py-2 rounded-xl">
+              <Text className="text-white font-inter font-bold text-xs">Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    );
+  }
+
+  const member = memberQuery.data;
+
+  const handleSubmit = async () => {
+    setError("");
+    if (!selectedCycleId) {
+      setError("Please select a billing cycle month.");
+      return;
+    }
+
+    const numericAmount = Number(amount);
+    if (isNaN(numericAmount) || numericAmount <= 0) {
+      setError("Please enter a valid amount greater than 0.");
+      return;
+    }
+
+    const outstanding = selectedCycle?.remainingAmount || 0;
+    if (numericAmount > outstanding) {
+      setError(`Maximum payable amount is ₹${outstanding.toLocaleString("en-IN")}`);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await addPaymentMutation.mutateAsync({
+        rentId: selectedCycleId,
+        input: {
+          amount: numericAmount,
+          paymentMethod,
+          note: note || undefined,
+        },
+      });
+toast.show("Rent payment recorded successfully.", "success");
+      onSuccess();
+    } catch (e) {
+      setError(getApiErrorMessage(e, "Unable to record payment."));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal visible transparent animationType="slide" statusBarTranslucent={true} onRequestClose={onClose}>
+      <View className="flex-1 justify-end">
+        {/* Backdrop overlay - clickable to dismiss */}
+        <Pressable style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} className="bg-black/40" onPress={onClose} />
+
+        {/* Modal card content sheet */}
+        <View style={{ width: "100%" }} className="bg-white rounded-t-[32px] border-t border-line pb-8 max-h-[75%]">
+          {/* Header */}
+          <View className="flex-row justify-between items-center px-6 pt-5 pb-3 border-b border-line/40">
+            <View>
+              <Text className="font-fraunces font-bold text-xl text-ink-dark">Record Payment</Text>
+              <Text className="font-inter text-[11px] text-ink-soft mt-0.5">
+                For {member.name} (Room {member.roomId && typeof member.roomId === "object" ? (member.roomId as any).roomNumber : "—"})
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={onClose}
+              className="w-8 h-8 rounded-full bg-bone items-center justify-center border border-line"
+            >
+              <Ionicons name="close" size={18} color="#14182A" />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView style={{ flexShrink: 1 }} className="px-6 py-4" keyboardShouldPersistTaps="handled">
+            {/* Select Billing Month */}
+            <View className="mb-4">
+              <Text className="font-inter font-bold text-[10px] text-[#A3A092] uppercase tracking-wider mb-2 ml-0.5">
+                Select Billing Month
+              </Text>
+              {sortedCycles.length === 0 ? (
+                <Text className="font-inter text-slate text-xs italic bg-bone border border-line rounded-xl p-3">
+                  No active billing cycles found.
+                </Text>
+              ) : (
+                sortedCycles.map((c: any) => {
+                  const isSelected = selectedCycleId === c._id;
+                  const cycleMonth = new Date(c.billingPeriodStart).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+                  const isPaid = c.status === "PAID";
+
+                  return (
+                    <Pressable
+                      key={c._id}
+                      disabled={isPaid}
+                      onPress={() => {
+                        setSelectedCycleId(c._id);
+                        setError("");
+                      }}
+                      className={`rounded-xl border p-3 mb-1.5 flex-row justify-between items-center ${
+                        isSelected
+                          ? "border-brass bg-amber-soft/20"
+                          : isPaid
+                            ? "border-line opacity-50 bg-[#F5F4F0]"
+                            : "border-line bg-white active:bg-bone"
+                      }`}
+                    >
+                      <View className="flex-row items-center gap-2.5">
+                        <Ionicons
+                          name={isSelected ? "checkbox" : isPaid ? "checkmark-circle" : "square-outline"}
+                          size={18}
+                          color={isSelected ? "#A9782E" : isPaid ? "#2F7A4D" : "#8A8776"}
+                        />
+                        <View>
+                          <Text className="font-inter font-bold text-ink-dark text-xs">{cycleMonth}</Text>
+                          <Text className="font-inter text-[#8A8776] text-[10px] mt-0.5">
+                            Rent: ₹{c.rentAmount} · Pending: ₹{c.remainingAmount}
+                          </Text>
+                        </View>
+                      </View>
+                      {isPaid && (
+                        <View className="bg-sage-soft border border-sage/10 px-2 py-0.5 rounded-full">
+                          <Text className="font-inter text-sage text-[8px] uppercase font-bold tracking-wider">Paid</Text>
+                        </View>
+                      )}
+                    </Pressable>
+                  );
+                })
+              )}
+            </View>
+
+            {/* Amount Field */}
+            <FormField
+              label="Payment Amount (₹)"
+              placeholder="e.g. 5000"
+              value={amount}
+              onChangeText={(t) => { setAmount(t); setError(""); }}
+              keyboardType="numeric"
+            />
+
+            {/* Payment Method */}
+            <Text className="font-inter font-bold text-[10px] uppercase tracking-wider text-ink-dark mb-2 ml-0.5">
+              Payment Method
+            </Text>
+            <View className="flex-row gap-2 mb-4">
+              <Choice
+                label="Cash"
+                selected={paymentMethod === "CASH"}
+                onPress={() => setPaymentMethod("CASH")}
+              />
+              <Choice
+                label="UPI / Online"
+                selected={paymentMethod === "UPI"}
+                onPress={() => setPaymentMethod("UPI")}
+              />
+            </View>
+
+            {/* Notes */}
+            <FormField
+              label="Transaction Notes"
+              placeholder="e.g. Paid first installment"
+              multiline
+              value={note}
+              onChangeText={setNote}
+            />
+
+            {error ? (
+              <Text className="font-inter text-rose font-bold text-xs mb-4 ml-0.5">{error}</Text>
+            ) : null}
+
+            {/* Actions */}
+            <View className="flex-row gap-3 mt-2 mb-6">
+              <TouchableOpacity
+                onPress={onClose}
+                className="flex-1 py-3.5 rounded-xl border border-line items-center justify-center bg-white active:bg-bone"
+              >
+                <Text className="text-ink-soft font-inter font-bold text-xs">Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleSubmit}
+                disabled={isSubmitting || !selectedCycleId}
+                className="flex-1 bg-brass py-3.5 rounded-xl items-center justify-center flex-row gap-1.5 active:opacity-90 shadow-sm"
+              >
+                {isSubmitting && <ActivityIndicator size="small" color="#fff" />}
+                <Text className="text-white font-inter font-bold text-xs">Confirm Payment</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
   );
 }

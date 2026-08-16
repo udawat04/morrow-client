@@ -432,7 +432,7 @@ export default function RoomDetailScreen() {
                   return (
                     <View className="p-4 bg-amber-soft border border-amber/10 rounded-xl">
                       <Text className="font-inter text-xs text-amber leading-5 font-semibold">
-                        ⚠️ No single room has enough vacant beds ({occupantsCount}) to shift all occupants together. Please shift members individually first using the "Shift Room" button next to their name.
+                        ⚠️ No single room has enough vacant beds ({occupantsCount}) to shift all occupants together. Please shift members individually first using the {"\"Shift Room\""} button next to their name.
                       </Text>
                     </View>
                   );

@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   Alert,
   Image,
@@ -52,7 +52,6 @@ export default function EditMemberScreen() {
   const {
     control,
     handleSubmit,
-    watch,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm<z.input<typeof memberSchema>, any, z.output<typeof memberSchema>>({
@@ -82,10 +81,11 @@ export default function EditMemberScreen() {
     },
   });
 
-  const occupation = watch("occupationType");
-  const stayType = watch("stayType");
-  const roomId = watch("roomId");
-  const phone = watch("phone");
+  const occupation = useWatch({ control, name: "occupationType" });
+  const stayType = useWatch({ control, name: "stayType" });
+  const roomId = useWatch({ control, name: "roomId" });
+  const phone = useWatch({ control, name: "phone" });
+  const stayMonths = useWatch({ control, name: "stayMonths" });
 
   // Sync WhatsApp with Phone if checkbox is active
   useEffect(() => {
@@ -125,7 +125,9 @@ export default function EditMemberScreen() {
       
       // Auto-enable checkbox if phone and whatsappNumber match
       if (m.phone && m.phone === m.whatsappNumber) {
-        setSameAsMobile(true);
+        setTimeout(() => {
+          setSameAsMobile(true);
+        }, 0);
       }
     }
   }, [q.data, setValue]);
@@ -325,7 +327,7 @@ export default function EditMemberScreen() {
                 const next = !sameAsMobile;
                 setSameAsMobile(next);
                 if (next) {
-                  setValue("whatsappNumber", watch("phone"));
+                  setValue("whatsappNumber", phone);
                 }
               }}
               activeOpacity={0.7}
@@ -694,14 +696,14 @@ export default function EditMemberScreen() {
                     key={mVal}
                     onPress={() => setValue("stayMonths", mVal as any, { shouldValidate: true })}
                     className={`px-4 py-2.5 rounded-xl border ${
-                      watch("stayMonths") === mVal
+                      stayMonths === mVal
                         ? "bg-brass-soft border-brass"
                         : "bg-white border-line"
                     }`}
                   >
                     <Text
                       className={`font-inter font-bold text-xs ${
-                        watch("stayMonths") === mVal ? "text-brass" : "text-ink-soft"
+                        stayMonths === mVal ? "text-brass" : "text-ink-soft"
                       }`}
                     >
                       {mVal} Month{mVal > 1 ? "s" : ""}

@@ -1,6 +1,6 @@
 import { Image, Pressable, ScrollView, Text, View, Linking, Modal, Alert, TouchableOpacity, ActivityIndicator } from "react-native";
-import { router, useLocalSearchParams, Stack } from "expo-router";
-import { useState, useRef } from "react";
+import { router, useLocalSearchParams, Stack, useFocusEffect } from "expo-router";
+import { useState, useRef, useCallback } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { LoadingState, ErrorState } from "../../../../src/components/common/ScreenState";
 import { AppButton } from "../../../../src/components/ui/AppButton";
@@ -22,6 +22,14 @@ export default function MemberDetailScreen() {
   const [selectedShiftRoomId, setSelectedShiftRoomId] = useState<string | undefined>(undefined);
   const isNavigatingRef = useRef(false);
 
+  useFocusEffect(
+    useCallback(() => {
+      void q.refetch();
+      void rentQuery.refetch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [q.refetch, rentQuery.refetch])
+  );
+
   if (q.isPending) return <LoadingState label="Loading details…" />;
   if (q.isError || !q.data) {
     return (
@@ -35,9 +43,17 @@ export default function MemberDetailScreen() {
   const m = q.data;
   const isCheckedOut = m.status === "CHECKED_OUT";
 
-  const hasUnpaidRent = rentQuery.data
-    ? (rentQuery.data.status !== "PAID" && rentQuery.data.remainingAmount > 0)
-    : (m.rentAmount > 0);
+  const rentsList = (rentQuery.data as any[]) || [];
+
+  const hasUnpaidRent = rentsList.length > 0
+    ? rentsList.some((r) => r.status !== "PAID" && r.remainingAmount > 0)
+    : m.rentAmount > 0;
+
+  const totalUnpaid = rentsList.reduce((sum, r) => sum + (r.status !== "PAID" ? r.remainingAmount : 0), 0);
+
+  const isOverdue = rentsList.some((r) => r.status === "OVERDUE");
+
+  const firstPendingStatus = rentsList.find((r) => r.status !== "PAID")?.status ?? "Pending";
 
   const displayRoom =
     typeof m.roomId === "object" && m.roomId !== null && "roomNumber" in m.roomId
@@ -227,14 +243,14 @@ export default function MemberDetailScreen() {
               <View className="bg-sage-soft border border-sage/10 px-2.5 py-0.5 rounded-full">
                 <Text className="font-inter text-sage text-[10px] font-bold uppercase tracking-wider">Rent Paid</Text>
               </View>
-            ) : rentQuery.data?.status === "OVERDUE" ? (
+            ) : isOverdue ? (
               <View className="bg-rose-soft border border-rose/10 px-2.5 py-0.5 rounded-full">
                 <Text className="font-inter text-rose text-[10px] font-bold uppercase tracking-wider">Rent Overdue</Text>
               </View>
             ) : (
               <View className="bg-amber-soft border border-amber/10 px-2.5 py-0.5 rounded-full">
                 <Text className="font-inter text-amber text-[10px] font-bold uppercase tracking-wider">
-                  {rentQuery.data?.status ?? "Pending"}
+                  {firstPendingStatus}
                 </Text>
               </View>
             )}
@@ -382,7 +398,7 @@ export default function MemberDetailScreen() {
                   Outstanding Balance Warning
                 </Text>
                 <Text className="font-inter text-ink-soft text-xs leading-5">
-                  Checkout is currently blocked. This member has an unpaid rent balance of ₹{rentQuery.data?.remainingAmount} due for this billing cycle.
+                  Checkout is currently blocked. This member has an unpaid rent balance of ₹{totalUnpaid.toLocaleString("en-IN")} due.
                 </Text>
               </View>
             </View>

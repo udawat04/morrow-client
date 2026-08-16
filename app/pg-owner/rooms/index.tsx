@@ -13,33 +13,16 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { EmptyState, ErrorState, LoadingState } from "../../../src/components/common/ScreenState";
 import { useRooms } from "../../../src/hooks/use-rooms";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function RoomsScreen() {
   const query = useRooms();
+  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "available" | "full">("all");
   const isNavigatingRef = useRef(false);
 
-  if (query.isPending) return <LoadingState label="Loading rooms…" />;
-  if (query.isError) {
-    return (
-      <ErrorState
-        message="Unable to load rooms."
-        onRetry={() => void query.refetch()}
-      />
-    );
-  }
-
-  const rooms = query.data ?? [];
-
-  // Summary counts
-  const totalBeds = rooms.reduce((s, r) => s + (r.capacity ?? 0), 0);
-  const occupiedBeds = rooms.reduce((s, r) => s + (r.occupiedBeds ?? 0), 0);
-  const vacantBeds = Math.max(0, totalBeds - occupiedBeds);
-
-  const allCount = rooms.length;
-  const availableCount = rooms.filter((r) => (r.occupiedBeds ?? 0) < (r.capacity ?? 0)).length;
-  const fullCount = rooms.filter((r) => (r.occupiedBeds ?? 0) >= (r.capacity ?? 0)).length;
+  const rooms = useMemo(() => query.data ?? [], [query.data]);
 
   const filteredRooms = useMemo(() => {
     return rooms.filter((room) => {
@@ -56,6 +39,25 @@ export default function RoomsScreen() {
     });
   }, [rooms, search, filter]);
 
+  if (query.isPending) return <LoadingState label="Loading rooms…" />;
+  if (query.isError) {
+    return (
+      <ErrorState
+        message="Unable to load rooms."
+        onRetry={() => void query.refetch()}
+      />
+    );
+  }
+
+  // Summary counts
+  const totalBeds = rooms.reduce((s, r) => s + (r.capacity ?? 0), 0);
+  const occupiedBeds = rooms.reduce((s, r) => s + (r.occupiedBeds ?? 0), 0);
+  const vacantBeds = Math.max(0, totalBeds - occupiedBeds);
+
+  const allCount = rooms.length;
+  const availableCount = rooms.filter((r) => (r.occupiedBeds ?? 0) < (r.capacity ?? 0)).length;
+  const fullCount = rooms.filter((r) => (r.occupiedBeds ?? 0) >= (r.capacity ?? 0)).length;
+
   const navigateSnappy = (path: string) => {
     if (isNavigatingRef.current) return;
     isNavigatingRef.current = true;
@@ -67,7 +69,7 @@ export default function RoomsScreen() {
 
   return (
     <View className="flex-1 bg-bone">
-      <ScrollView contentContainerClassName="p-5 pb-28">
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}>
         {/* Header Row */}
         <View className="flex-row items-center justify-between mb-5 mt-4">
           <View className="flex-1 mr-4">

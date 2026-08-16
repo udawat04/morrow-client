@@ -5,15 +5,18 @@ import {
   ErrorState,
   LoadingState,
 } from "../../../src/components/common/ScreenState";
-import { useCurrentRents } from "../../../src/hooks/use-rents";
+import { useCurrentRents, useMemberRent } from "../../../src/hooks/use-rents";
 
 export default function RentDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, memberId } = useLocalSearchParams<{ id: string; memberId?: string }>();
   const q = useCurrentRents();
+  const mq = useMemberRent(memberId || "");
 
-  if (q.isPending) return <LoadingState label="Loading details…" />;
+  if (q.isPending || (memberId && mq.isPending)) return <LoadingState label="Loading details…" />;
 
-  const rent = (Array.isArray(q.data) ? q.data : []).find((x) => x._id === id);
+  const rent =
+    (Array.isArray(q.data) ? q.data : []).find((x) => x._id === id) ||
+    (memberId && Array.isArray(mq.data) ? mq.data : []).find((x) => x._id === id);
   if (!rent) return <ErrorState message="Rent record not found." />;
 
   // Resolve member details
@@ -82,7 +85,7 @@ export default function RentDetailScreen() {
           <View className="mb-6">
             <Pressable
               onPress={() => {
-                router.push(`/pg-owner/rent/payment?rentId=${rent._id}`);
+                router.push(`/pg-owner/rent/payment?rentId=${rent._id}&memberId=${member._id}`);
               }}
               className="w-full bg-brass py-4 rounded-[12px] items-center justify-center active:opacity-90 shadow-sm"
             >

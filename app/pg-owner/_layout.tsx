@@ -19,11 +19,13 @@ export default function PGOwnerLayout() {
     <Stack
       screenOptions={{
         headerShown: true,
-        headerStyle: { backgroundColor: "#FAF7F1" },
-        headerTintColor: "#1B2A4C",
-        headerTitleStyle: { fontFamily: "Inter", fontWeight: "600" },
+        headerStyle: {
+          backgroundColor: "#FFFFFF",
+        },
+        headerTintColor: "#14182A",
+        headerTitleStyle: { fontFamily: "Inter", fontWeight: "700", fontSize: 16 },
         headerShadowVisible: false,
-        contentStyle: { backgroundColor: "#FAF7F1" },
+        contentStyle: { backgroundColor: "#F5F4F0" },
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

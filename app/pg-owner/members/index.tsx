@@ -19,6 +19,7 @@ import {
 } from "../../../src/components/common/ScreenState";
 import { useMembers, useMemberHistory } from "../../../src/hooks/use-members";
 import { useCurrentRents } from "../../../src/hooks/use-rents";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type MemberTab = "ACTIVE" | "HISTORY";
 
@@ -26,6 +27,7 @@ export default function MembersListScreen() {
   const activeQuery = useMembers();
   const historyQuery = useMemberHistory();
   const rentsQuery = useCurrentRents();
+  const insets = useSafeAreaInsets();
 
   // Navigation & Tabs state
   const isNavigatingRef = useRef(false);
@@ -142,7 +144,10 @@ export default function MembersListScreen() {
 
   // Reset page when filters or tab switches
   useEffect(() => {
-    setCurrentPage(1);
+    const timer = setTimeout(() => {
+      setCurrentPage(1);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [search, selectedRoom, selectedRentStatus, activeTab]);
 
   // Resolve counts
@@ -204,7 +209,7 @@ export default function MembersListScreen() {
 
   return (
     <View className="flex-1 bg-bone">
-      <ScrollView contentContainerClassName="p-5 pb-28">
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}>
         {/* Page Header */}
         <View className="flex-row items-center justify-between mb-5 mt-4">
           <View className="flex-1 mr-4">

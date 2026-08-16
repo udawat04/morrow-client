@@ -1,7 +1,7 @@
 import { apiClient } from "./client";
 import { API } from "../constants/api";
 import type { ApiResponse } from "../types/api.types";
-import type { AddRentPaymentInput, Rent } from "../types/rent.types";
+import type { AddRentPaymentInput, Rent, PaymentLog } from "../types/rent.types";
 
 export async function getCurrentRents(): Promise<Rent[]> {
   const response = await apiClient.get<ApiResponse<Rent[]>>(API.RENTS.BASE);
@@ -17,8 +17,8 @@ export async function createRentForMember(memberId: string): Promise<Rent> {
   return response.data.data;
 }
 
-export async function getMemberRent(memberId: string): Promise<Rent> {
-  const response = await apiClient.get<ApiResponse<Rent>>(API.RENTS.MEMBER(memberId));
+export async function getMemberRent(memberId: string): Promise<Rent[]> {
+  const response = await apiClient.get<ApiResponse<Rent[]>>(API.RENTS.MEMBER(memberId));
   return response.data.data;
 }
 
@@ -27,5 +27,10 @@ export async function addRentPayment(rentId: string, input: AddRentPaymentInput)
     ...input,
     paymentDate: input.paymentDate?.toISOString(),
   });
+  return response.data.data;
+}
+
+export async function getAllPayments(): Promise<PaymentLog[]> {
+  const response = await apiClient.get<ApiResponse<PaymentLog[]>>(API.RENTS.PAYMENT_HISTORY);
   return response.data.data;
 }

@@ -36,6 +36,7 @@ export function useUpdateMember() {
     queryClient.setQueryData(memberKeys.detail(member._id), member);
     void queryClient.invalidateQueries({ queryKey: memberKeys.list() });
     void queryClient.invalidateQueries({ queryKey: ["rooms"] });
+    void queryClient.invalidateQueries({ queryKey: ["rents"] });
   }});
 }
 

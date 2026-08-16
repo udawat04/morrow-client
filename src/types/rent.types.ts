@@ -40,3 +40,24 @@ export interface AddRentPaymentInput {
   paymentProof?: string;
   note?: string;
 }
+
+export interface PaymentLog {
+  _id: string;
+  tenantId: string;
+  memberId: {
+    _id: string;
+    name: string;
+    photo?: string;
+  };
+  rentId: {
+    _id: string;
+    billingPeriodStart: string;
+    billingPeriodEnd: string;
+  };
+  amount: number;
+  paymentMethod: PaymentMethod;
+  paymentDate: string;
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+}

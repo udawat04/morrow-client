@@ -1,7 +1,31 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useEffect, useRef } from "react";
+import { Animated } from "react-native";
+
+function TabIcon({ name, color, focused }: { name: any; color: any; focused: boolean }) {
+  const scale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    Animated.spring(scale, {
+      toValue: focused ? 1.22 : 1.0,
+      friction: 5,
+      tension: 50,
+      useNativeDriver: true,
+    }).start();
+  }, [focused]);
+
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Ionicons name={name} size={22} color={color} />
+    </Animated.View>
+  );
+}
 
 export default function PGOwnerTabsLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
@@ -10,18 +34,18 @@ export default function PGOwnerTabsLayout() {
         tabBarInactiveTintColor: "#5B6478",
         tabBarStyle: {
           position: "absolute",
-          bottom: 16,
+          bottom: insets.bottom > 0 ? insets.bottom : 16,
           left: 16,
           right: 16,
           height: 68,
           borderRadius: 24,
-          backgroundColor: "rgba(250, 247, 241, 0.92)",
+          backgroundColor: "rgba(255, 255, 255, 0.95)",
           borderTopWidth: 0,
           elevation: 8,
           shadowColor: "#1B2A4C",
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.15,
-          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: 0.12,
+          shadowRadius: 10,
           paddingTop: 8,
           paddingBottom: 10,
         },
@@ -37,8 +61,8 @@ export default function PGOwnerTabsLayout() {
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name={focused ? "home" : "home-outline"} color={color} focused={focused} />
           ),
         }}
       />
@@ -47,8 +71,8 @@ export default function PGOwnerTabsLayout() {
         name="members"
         options={{
           title: "Members",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="people-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name={focused ? "people" : "people-outline"} color={color} focused={focused} />
           ),
         }}
       />
@@ -57,8 +81,8 @@ export default function PGOwnerTabsLayout() {
         name="rooms"
         options={{
           title: "Rooms",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="business-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name={focused ? "business" : "business-outline"} color={color} focused={focused} />
           ),
         }}
       />
@@ -67,8 +91,8 @@ export default function PGOwnerTabsLayout() {
         name="rent"
         options={{
           title: "Rent",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="wallet-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name={focused ? "wallet" : "wallet-outline"} color={color} focused={focused} />
           ),
         }}
       />
@@ -77,8 +101,8 @@ export default function PGOwnerTabsLayout() {
         name="expenses"
         options={{
           title: "Expenses",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="receipt-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name={focused ? "receipt" : "receipt-outline"} color={color} focused={focused} />
           ),
         }}
       />

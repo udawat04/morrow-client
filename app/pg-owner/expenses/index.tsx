@@ -4,11 +4,13 @@ import { Pressable, ScrollView, Text, View, StyleSheet, Platform, TouchableOpaci
 import { Ionicons } from "@expo/vector-icons";
 import { useTodayExpense, useExpenseCategories } from "../../../src/hooks/use-expenses";
 import { LoadingState, ErrorState } from "../../../src/components/common/ScreenState";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ExpensesScreen() {
   const q = useTodayExpense();
   const categories = useExpenseCategories();
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+  const insets = useSafeAreaInsets();
 
   const categoriesList = useMemo(() => {
     const list = categories.data ?? [];
@@ -75,7 +77,7 @@ export default function ExpensesScreen() {
 
   return (
     <View className="flex-1 bg-bone">
-      <ScrollView contentContainerClassName="p-5 pb-28">
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}>
         
         {/* Page Header */}
         <View className="mb-5 mt-4">
@@ -155,7 +157,7 @@ export default function ExpensesScreen() {
                 marginBottom: 20,
               }}
             >
-              Record today's PG expenses and bills here.
+              Record today{"'s"} PG expenses and bills here.
             </Text>
             <TouchableOpacity
               onPress={() => router.push("/pg-owner/expenses/add")}
@@ -177,7 +179,7 @@ export default function ExpensesScreen() {
             {/* Total Spending Split Card */}
             <View className="bg-white border border-line rounded-[20px] p-5 mb-5 shadow-sm">
               <Text className="font-inter font-bold text-[10.5px] uppercase tracking-wider text-[#8A8776]">
-                Today's total spending
+                Today{"'s"} total spending
               </Text>
               <Text style={styles.totalVal}>
                 ₹{e.totalAmount.toLocaleString("en-IN")}

@@ -1,4 +1,5 @@
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { getMe, login as loginApi, logout as logoutApi, refreshSession } from "../api/auth.api";
 import type { AuthUser, LoginRequest, MeResponse } from "../types/auth.types";
 import { setSessionExpiredListener } from "./auth-events";
@@ -30,11 +31,15 @@ function mapMe(me: MeResponse): AuthUser {
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
-    setSessionExpiredListener(() => setUser(null));
+    setSessionExpiredListener(() => {
+      queryClient.clear();
+      setUser(null);
+    });
     return () => setSessionExpiredListener(null);
-  }, []);
+  }, [queryClient]);
 
   const restoreSession = useCallback(async () => {
     setIsLoading(true);
@@ -55,11 +60,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }
     } catch {
       await clearTokens();
+      queryClient.clear();
       setUser(null);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [queryClient]);
 
   const login = useCallback(async (credentials: LoginRequest) => {
     const response = await loginApi(credentials);
@@ -73,11 +79,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (refreshToken) await logoutApi(refreshToken);
     } finally {
       await clearTokens();
+      queryClient.clear();
       setUser(null);
     }
-  }, []);
+  }, [queryClient]);
 
-  useEffect(() => { void restoreSession(); }, [restoreSession]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void restoreSession();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [restoreSession]);
 
   return <AuthContext.Provider value={{ user, isLoading, isAuthenticated: user !== null, login, logout, restoreSession }}>{children}</AuthContext.Provider>;
 }

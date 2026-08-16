@@ -43,6 +43,12 @@ export default function ProfileScreen() {
 
       <View className="bg-white rounded-3xl border border-slate/10 p-2 mb-6 shadow-sm">
         <MenuRow
+          title="Payment History"
+          description="View month-wise PG rent collections"
+          icon="receipt-outline"
+          onPress={() => router.push("/pg-owner/rent/payment-history")}
+        />
+        <MenuRow
           title="Rooms Management"
           description="Manage room capacity and occupancy"
           icon="business-outline"

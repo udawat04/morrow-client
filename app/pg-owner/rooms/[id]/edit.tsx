@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { router, useLocalSearchParams, Stack } from "expo-router";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { ScrollView, Text, TouchableOpacity, View, ActivityIndicator } from "react-native";
 import { useEffect, useState } from "react";
 import { FormField, Choice } from "../../../../src/components/common/FormField";
@@ -22,7 +22,6 @@ export default function EditRoomScreen() {
     control,
     handleSubmit,
     setValue,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<z.input<typeof roomSchema>, any, z.output<typeof roomSchema>>({
     resolver: zodResolver(roomSchema),
@@ -37,7 +36,7 @@ export default function EditRoomScreen() {
     },
   });
 
-  const selectedType = watch("roomType");
+  const selectedType = useWatch({ control, name: "roomType" });
 
   // Load existing room details
   useEffect(() => {

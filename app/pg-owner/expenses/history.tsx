@@ -11,25 +11,12 @@ export default function ExpenseHistoryScreen() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search]);
-
-  if (q.isPending) return <LoadingState label="Loading expense history…" />;
-  if (q.isError) {
-    return (
-      <ErrorState
-        message="Unable to load expense history."
-        onRetry={() => void q.refetch()}
-      />
-    );
-  }
-
-  const data = q.data ?? [];
+  const data = q.data;
 
   // Filter history lists dynamically
   const filteredHistory = useMemo(() => {
-    return data.filter((e) => {
+    const dataList = data ?? [];
+    return dataList.filter((e) => {
       const dateStr = new Date(e.expenseDate).toLocaleDateString(undefined, {
         weekday: "short",
         year: "numeric",
@@ -60,6 +47,23 @@ export default function ExpenseHistoryScreen() {
   const paginatedHistory = useMemo(() => {
     return filteredHistory.slice(startIndex, endIndex);
   }, [filteredHistory, startIndex, endIndex]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setCurrentPage(1);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  if (q.isPending) return <LoadingState label="Loading expense history…" />;
+  if (q.isError) {
+    return (
+      <ErrorState
+        message="Unable to load expense history."
+        onRetry={() => void q.refetch()}
+      />
+    );
+  }
 
   return (
     <View className="flex-1 bg-bone">

@@ -53,7 +53,7 @@ export default function CheckoutMemberScreen() {
             Important Actions
           </Text>
           <Text className="font-inter text-ink-soft text-xs leading-5">
-            Checking out {m.name} will immediately vacate their assigned room (Room {m.room?.roomNumber ?? "unassigned"}), mark the room as available, and archive this member. This action is final.
+            Checking out {m.name} will immediately vacate their assigned room (Room {typeof m.roomId === "object" && m.roomId !== null && "roomNumber" in m.roomId ? (m.roomId as any).roomNumber : "unassigned"}), mark the room as available, and archive this member. This action is final.
           </Text>
         </View>
       </View>

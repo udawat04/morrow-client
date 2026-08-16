@@ -27,8 +27,8 @@ export function useToast() {
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(-100)).current;
+  const [fadeAnim] = useState(() => new Animated.Value(0));
+  const [slideAnim] = useState(() => new Animated.Value(-100));
   const insets = useSafeAreaInsets();
   const timerRef = useRef<any>(null);
 
@@ -41,6 +41,23 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       type,
     });
   };
+
+  const hide = React.useCallback(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: -100,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setToast(null);
+    });
+  }, [fadeAnim, slideAnim]);
 
   useEffect(() => {
     if (toast) {
@@ -71,24 +88,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [toast]);
-
-  const hide = () => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: -100,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setToast(null);
-    });
-  };
+  }, [toast, fadeAnim, slideAnim, hide]);
 
   const getToastStyles = (type: ToastType) => {
     switch (type) {
@@ -153,8 +153,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     </ToastContext.Provider>
   );
 }
-
-const { width } = Dimensions.get("window");
 
 const styles = StyleSheet.create({
   toastContainer: {

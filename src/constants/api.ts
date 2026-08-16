@@ -31,6 +31,7 @@ export const API = {
     REFRESH_STATUSES: "/api/rents/refresh-statuses",
     MEMBER: (memberId: string) => `/api/rents/member/${memberId}`,
     PAYMENT: (rentId: string) => `/api/rents/${rentId}/payment`,
+    PAYMENT_HISTORY: "/api/rents/payments/history",
   },
 
   EXPENSES: {

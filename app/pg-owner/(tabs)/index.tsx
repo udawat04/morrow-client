@@ -20,6 +20,7 @@ import { useCurrentRents } from "../../../src/hooks/use-rents";
 import { useTodayExpense } from "../../../src/hooks/use-expenses";
 import { LoadingState } from "../../../src/components/common/ScreenState";
 import { useToast } from "../../../src/components/ui/Toast";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function PGOwnerDashboard() {
   const { user, logout } = useAuth();
@@ -27,6 +28,7 @@ export default function PGOwnerDashboard() {
   const rents = useCurrentRents();
   const expense = useTodayExpense();
   const toast = useToast();
+  const insets = useSafeAreaInsets();
 
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const isNavigatingRef = useRef(false);
@@ -113,14 +115,14 @@ export default function PGOwnerDashboard() {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 88 }]}>
         {/* Topbar / Header */}
         <View style={styles.topbar}>
           <View style={styles.brand}>
             <View style={styles.brandMark}>
               <Ionicons name="home" size={15} color="#FFF" />
             </View>
-            <Text style={styles.brandName}>MORROW</Text>
+            <Text style={styles.brandName}>MORROW PG</Text>
           </View>
 
           <TouchableOpacity
@@ -136,7 +138,7 @@ export default function PGOwnerDashboard() {
 
         {/* Greeting Section */}
         <View style={styles.greetingBlock}>
-          <Text style={styles.eyebrow}>{todayStr} · TODAY'S STATUS</Text>
+          <Text style={styles.eyebrow}>{todayStr} · TODAY{"'S"} STATUS</Text>
           <Text style={styles.greeting}>Hello, {user?.name || "Nakul"} 👋</Text>
           <Text style={styles.subtitle}>Here is your PG summary for today.</Text>
         </View>
@@ -163,7 +165,7 @@ export default function PGOwnerDashboard() {
         {/* Today's Expense Card (Full Width) */}
         <View style={[styles.card, styles.expenseCard, styles.sageAccent]}>
           <View style={styles.expenseInfo}>
-            <Text style={styles.statLabel}>TODAY'S EXPENSES</Text>
+            <Text style={styles.statLabel}>TODAY{"'S"} EXPENSES</Text>
             <Text style={styles.statValue}>
               ₹{(expense.data?.totalAmount ?? 0).toLocaleString("en-IN")}
             </Text>

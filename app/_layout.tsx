@@ -5,11 +5,12 @@ import { useFonts } from "expo-font";
 import { Fraunces_400Regular, Fraunces_500Medium, Fraunces_600SemiBold, Fraunces_700Bold } from "@expo-google-fonts/fraunces";
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
 import { IBMPlexMono_400Regular, IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from "@expo-google-fonts/ibm-plex-mono";
-import { useEffect } from "react";
-import { useColorScheme } from "react-native";
-import { AuthProvider } from "../src/auth/auth-context";
+import { useEffect, useState } from "react";
+import { useColorScheme, View } from "react-native";
+import { AuthProvider, useAuth } from "../src/auth/auth-context";
 import { QueryProvider } from "../src/providers/query-provider";
 import { ToastProvider } from "../src/components/ui/Toast";
+import { AnimatedSplashScreen } from "../src/components/AnimatedSplashScreen";
 import "../global.css";
 
 void SplashScreen.preventAutoHideAsync();
@@ -30,27 +31,48 @@ export default function RootLayout() {
     IBMPlexMonoSemiBold: IBMPlexMono_600SemiBold,
   });
 
-  useEffect(() => {
-    if (fontsLoaded) void SplashScreen.hideAsync();
-  }, [fontsLoaded]);
-
   if (!fontsLoaded) return null;
 
   return (
     <QueryProvider>
       <AuthProvider>
-        <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-          <ToastProvider>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="(auth)" />
-              <Stack.Screen name="pg-owner" />
-              <Stack.Screen name="super-admin" />
-            </Stack>
-            <StatusBar style="dark" />
-          </ToastProvider>
-        </ThemeProvider>
+        <AppContent fontsLoaded={fontsLoaded} colorScheme={colorScheme} />
       </AuthProvider>
     </QueryProvider>
   );
 }
+
+function AppContent({ fontsLoaded, colorScheme }: { fontsLoaded: boolean; colorScheme: any }) {
+  const { isLoading } = useAuth();
+  const [animationComplete, setAnimationComplete] = useState(false);
+
+  useEffect(() => {
+    // Hide native splash screen once the custom animated splash mounts
+    if (fontsLoaded && !isLoading) {
+      void SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, isLoading]);
+
+  if (isLoading) return null;
+
+  return (
+    <View className="flex-1">
+      <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+        <ToastProvider>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="(auth)" />
+            <Stack.Screen name="pg-owner" />
+            <Stack.Screen name="super-admin" />
+          </Stack>
+          <StatusBar style="dark" />
+        </ToastProvider>
+      </ThemeProvider>
+
+      {!animationComplete && (
+        <AnimatedSplashScreen onAnimationEnd={() => setAnimationComplete(true)} />
+      )}
+    </View>
+  );
+}
+
