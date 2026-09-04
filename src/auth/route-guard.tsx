@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 import { PropsWithChildren, useEffect } from "react";
 import { useAuth } from "./auth-context";
+import type { UserRole } from "../types/auth.types";
 
 interface ProtectedRouteProps extends PropsWithChildren {
-  allowedRoles?: Array<"PG_OWNER" | "SUPER_ADMIN">;
+  allowedRoles?: UserRole[];
 }
 
 export function ProtectedRoute({
@@ -19,6 +20,8 @@ export function ProtectedRoute({
       } else if (allowedRoles && !allowedRoles.includes(user.role)) {
         if (user.role === "SUPER_ADMIN") {
           router.replace("/super-admin");
+        } else if (user.role === "ORGANIZATION_OWNER") {
+          router.replace("/organization" as any);
         } else {
           router.replace("/pg-owner");
         }

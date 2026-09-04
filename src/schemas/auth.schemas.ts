@@ -32,7 +32,21 @@ export const resetPasswordSchema = z
     message: "Passwords do not match",
   });
 
+export const signupOrganizationSchema = z.object({
+  orgName: z.string().trim().min(2, "Organization name is required").max(150),
+  firstPgName: z.string().trim().min(2, "First PG name is required").max(150),
+  firstPgAddress: z.string().trim().min(3, "First PG address is required").max(500),
+  gateOpeningTime: z.string().trim().optional(),
+  gateClosingTime: z.string().trim().optional(),
+  ownerName: z.string().trim().min(2, "Owner name is required").max(100),
+  ownerEmail: z.string().trim().email("Enter a valid owner email"),
+  ownerPhone: z.string().trim().min(7, "Owner phone is required").max(20),
+  password: z.string().min(8, "Password must contain at least 8 characters").max(128),
+  ownerLivesInPG: z.boolean(),
+});
+
 export type LoginFormValues = z.infer<typeof loginSchema>;
 export type SignupFormValues = z.infer<typeof signupSchema>;
+export type SignupOrganizationFormValues = z.infer<typeof signupOrganizationSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

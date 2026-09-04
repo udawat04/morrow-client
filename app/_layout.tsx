@@ -63,6 +63,7 @@ function AppContent({ fontsLoaded, colorScheme }: { fontsLoaded: boolean; colorS
             <Stack.Screen name="index" />
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="pg-owner" />
+            <Stack.Screen name="organization" />
             <Stack.Screen name="super-admin" />
           </Stack>
           <StatusBar style="dark" />

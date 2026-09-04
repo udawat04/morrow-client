@@ -3,12 +3,51 @@ export const API = {
 
   AUTH: {
     SIGNUP: "/api/auth/signup",
+    SIGNUP_ORGANIZATION: "/api/auth/signup-organization",
     LOGIN: "/api/auth/login",
     ME: "/api/auth/me",
     REFRESH: "/api/auth/refresh",
     LOGOUT: "/api/auth/logout",
     FORGOT_PASSWORD: "/api/auth/forgot-password",
     RESET_PASSWORD: "/api/auth/reset-password",
+  },
+
+  ORGANIZATIONS: {
+    CURRENT: "/api/organizations/current",
+    DASHBOARD: "/api/organizations/dashboard",
+    PGS: "/api/organizations/pgs",
+    MANAGERS: "/api/organizations/managers",
+    MANAGER_BY_ID: (id: string) => `/api/organizations/managers/${id}`,
+    CONVERT_FROM_SINGLE_PG: "/api/organizations/convert-from-single-pg",
+  },
+
+  PGS: {
+    DELETE_REQUEST: (pgId: string) => `/api/pgs/${pgId}/delete-request`,
+  },
+
+  SUPER_ADMIN: {
+    DASHBOARD: "/api/super-admin/dashboard",
+    ORGANIZATIONS: "/api/super-admin/organizations",
+    ORGANIZATION_BY_ID: (id: string) => `/api/super-admin/organizations/${id}`,
+    ORGANIZATION_STATUS: (id: string) => `/api/super-admin/organizations/${id}/status`,
+    TENANTS: "/api/super-admin/tenants",
+    TENANT_BY_ID: (id: string) => `/api/super-admin/tenants/${id}`,
+    TENANT_STATUS: (id: string) => `/api/super-admin/tenants/${id}/status`,
+    USERS: "/api/super-admin/users",
+    USER_STATUS: (id: string) => `/api/super-admin/users/${id}/status`,
+    PLANS: "/api/super-admin/plans",
+    PLAN_BY_ID: (id: string) => `/api/super-admin/plans/${id}`,
+    PLAN_STATUS: (id: string) => `/api/super-admin/plans/${id}/status`,
+    SUBSCRIPTIONS: "/api/super-admin/subscriptions",
+    SUBSCRIPTION_OVERRIDE: (id: string) => `/api/super-admin/subscriptions/${id}`,
+    PG_DELETION_REQUESTS: "/api/super-admin/pg-deletion-requests",
+    PG_DELETION_REQUEST_BY_ID: (id: string) => `/api/super-admin/pg-deletion-requests/${id}`,
+    PG_DELETION_REJECT: (id: string) => `/api/super-admin/pg-deletion-requests/${id}/reject`,
+    PG_DELETION_DEACTIVATE: (id: string) => `/api/super-admin/pg-deletion-requests/${id}/deactivate`,
+    PG_DELETION_DELETE: (id: string) => `/api/super-admin/pg-deletion-requests/${id}/delete`,
+    AUDIT_LOGS: "/api/super-admin/audit-logs",
+    REQUEST_OTP: "/api/super-admin/credentials/request-otp",
+    VERIFY_OTP: "/api/super-admin/credentials/verify-otp-and-update",
   },
 
   ROOMS: {

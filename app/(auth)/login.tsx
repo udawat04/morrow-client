@@ -26,6 +26,7 @@ export default function LoginScreen() {
       await login({ email: values.email.trim(), password: values.password });
       router.replace("/");
     } catch (error) {
+      console.log(error)
       setServerError(getApiErrorMessage(error, "Unable to sign in. Please check your credentials."));
     }
   });

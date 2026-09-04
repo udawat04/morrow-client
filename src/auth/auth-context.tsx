@@ -1,17 +1,22 @@
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getMe, login as loginApi, logout as logoutApi, refreshSession } from "../api/auth.api";
+import { setSelectedPgContext } from "../api/client";
 import type { AuthUser, LoginRequest, MeResponse } from "../types/auth.types";
 import { setSessionExpiredListener } from "./auth-events";
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from "./token-storage";
 
 interface AuthContextValue {
   user: AuthUser | null;
+  selectedPgId: string | null;
+  selectedPgName: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (credentials: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
   restoreSession: () => Promise<void>;
+  switchPg: (pgId: string | null, pgName?: string | null) => void;
+  refreshMe: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -24,22 +29,47 @@ function mapMe(me: MeResponse): AuthUser {
     phone: me.phone,
     role: me.role,
     tenantId: me.tenantId,
+    organizationId: me.organizationId,
+    assignedPgIds: me.assignedPgIds,
     status: me.status,
   };
 }
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [selectedPgId, setSelectedPgIdState] = useState<string | null>(null);
+  const [selectedPgName, setSelectedPgName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const queryClient = useQueryClient();
+
+  const switchPg = useCallback((pgId: string | null, pgName?: string | null) => {
+    setSelectedPgIdState(pgId);
+    setSelectedPgName(pgName ?? null);
+    setSelectedPgContext(pgId);
+    queryClient.invalidateQueries();
+  }, [queryClient]);
 
   useEffect(() => {
     setSessionExpiredListener(() => {
       queryClient.clear();
       setUser(null);
+      switchPg(null);
     });
     return () => setSessionExpiredListener(null);
-  }, [queryClient]);
+  }, [queryClient, switchPg]);
+
+  const refreshMe = useCallback(async () => {
+    try {
+      const me = await getMe();
+      const mapped = mapMe(me);
+      setUser(mapped);
+      if (mapped.tenantId && !selectedPgId) {
+        switchPg(mapped.tenantId, me.tenant?.name ?? null);
+      }
+    } catch {
+      // Ignored
+    }
+  }, [selectedPgId, switchPg]);
 
   const restoreSession = useCallback(async () => {
     setIsLoading(true);
@@ -48,30 +78,42 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const refreshToken = await getRefreshToken();
       if (!accessToken || !refreshToken) {
         setUser(null);
+        switchPg(null);
         return;
       }
 
+      let meData: MeResponse;
       try {
-        setUser(mapMe(await getMe()));
+        meData = await getMe();
       } catch {
         const refreshed = await refreshSession(refreshToken);
         await saveTokens(refreshed.accessToken, refreshToken);
-        setUser(mapMe(await getMe()));
+        meData = await getMe();
+      }
+
+      const mapped = mapMe(meData);
+      setUser(mapped);
+      if (mapped.tenantId) {
+        switchPg(mapped.tenantId, meData.tenant?.name ?? null);
       }
     } catch {
       await clearTokens();
       queryClient.clear();
       setUser(null);
+      switchPg(null);
     } finally {
       setIsLoading(false);
     }
-  }, [queryClient]);
+  }, [queryClient, switchPg]);
 
   const login = useCallback(async (credentials: LoginRequest) => {
     const response = await loginApi(credentials);
     await saveTokens(response.accessToken, response.refreshToken);
     setUser(response.user);
-  }, []);
+    if (response.user.tenantId) {
+      switchPg(response.user.tenantId);
+    }
+  }, [switchPg]);
 
   const logout = useCallback(async () => {
     const refreshToken = await getRefreshToken();
@@ -81,8 +123,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       await clearTokens();
       queryClient.clear();
       setUser(null);
+      switchPg(null);
     }
-  }, [queryClient]);
+  }, [queryClient, switchPg]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -91,7 +134,24 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => clearTimeout(timer);
   }, [restoreSession]);
 
-  return <AuthContext.Provider value={{ user, isLoading, isAuthenticated: user !== null, login, logout, restoreSession }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        selectedPgId,
+        selectedPgName,
+        isLoading,
+        isAuthenticated: user !== null,
+        login,
+        logout,
+        restoreSession,
+        switchPg,
+        refreshMe,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {

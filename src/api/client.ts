@@ -4,6 +4,16 @@ import { ENV } from "../config/environment";
 import { API } from "../constants/api";
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from "../auth/token-storage";
 
+let currentSelectedTenantId: string | null = null;
+
+export function setSelectedPgContext(pgId: string | null): void {
+  currentSelectedTenantId = pgId;
+}
+
+export function getSelectedPgContext(): string | null {
+  return currentSelectedTenantId;
+}
+
 const apiClient = axios.create({
   baseURL: ENV.API_URL,
   timeout: 20_000,
@@ -48,6 +58,11 @@ async function refreshAccessToken(): Promise<string | null> {
 apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   const accessToken = await getAccessToken();
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+
+  if (currentSelectedTenantId) {
+    config.headers["x-tenant-id"] = currentSelectedTenantId;
+  }
+
   return config;
 });
 

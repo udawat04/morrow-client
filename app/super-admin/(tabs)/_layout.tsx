@@ -6,10 +6,8 @@ export default function SuperAdminTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-
         tabBarActiveTintColor: "#1B2A4C",
         tabBarInactiveTintColor: "#5B6478",
-
         tabBarStyle: {
           backgroundColor: "#FAF7F1",
           borderTopColor: "rgba(91, 100, 120, 0.12)",
@@ -17,7 +15,6 @@ export default function SuperAdminTabsLayout() {
           paddingTop: 8,
           paddingBottom: 10,
         },
-
         tabBarLabelStyle: {
           fontFamily: "Inter",
           fontSize: 11,
@@ -28,8 +25,7 @@ export default function SuperAdminTabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
-
+          title: "Dashboard",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="grid-outline" size={size} color={color} />
           ),
@@ -37,10 +33,9 @@ export default function SuperAdminTabsLayout() {
       />
 
       <Tabs.Screen
-        name="pgs"
+        name="organizations"
         options={{
-          title: "PGs",
-
+          title: "Organizations",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="business-outline" size={size} color={color} />
           ),
@@ -48,12 +43,21 @@ export default function SuperAdminTabsLayout() {
       />
 
       <Tabs.Screen
-        name="corrections"
+        name="pgs"
         options={{
-          title: "Corrections",
-
+          title: "PGs & Deletions",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="create-outline" size={size} color={color} />
+            <Ionicons name="home-outline" size={size} color={color} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="plans"
+        options={{
+          title: "Plans",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="pricetags-outline" size={size} color={color} />
           ),
         }}
       />
@@ -62,9 +66,8 @@ export default function SuperAdminTabsLayout() {
         name="audit"
         options={{
           title: "Audit",
-
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="document-text-outline" size={size} color={color} />
+            <Ionicons name="shield-checkmark-outline" size={size} color={color} />
           ),
         }}
       />
@@ -72,11 +75,18 @@ export default function SuperAdminTabsLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
-
+          title: "Security",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={color} />
+            <Ionicons name="lock-closed-outline" size={size} color={color} />
           ),
+        }}
+      />
+
+      {/* Hide unused correction tab from bar if still exists */}
+      <Tabs.Screen
+        name="corrections"
+        options={{
+          href: null,
         }}
       />
     </Tabs>
