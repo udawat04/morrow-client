@@ -5,13 +5,18 @@ import { useAuth } from "../../src/auth/auth-context";
 export default function PGOwnerLayout() {
   const { user, isLoading } = useAuth();
 
+  const isAllowed =
+    user?.role === "PG_OWNER" ||
+    user?.role === "ORGANIZATION_OWNER" ||
+    user?.role === "PG_MANAGER";
+
   useEffect(() => {
-    if (!isLoading && (!user || user.role !== "PG_OWNER")) {
+    if (!isLoading && (!user || !isAllowed)) {
       router.replace("/login");
     }
-  }, [user, isLoading]);
+  }, [user, isLoading, isAllowed]);
 
-  if (isLoading || !user || user.role !== "PG_OWNER") {
+  if (isLoading || !user || !isAllowed) {
     return null;
   }
 
@@ -22,10 +27,10 @@ export default function PGOwnerLayout() {
         headerStyle: {
           backgroundColor: "#FFFFFF",
         },
-        headerTintColor: "#14182A",
+        headerTintColor: "#0F172A",
         headerTitleStyle: { fontFamily: "Inter", fontWeight: "700", fontSize: 16 },
         headerShadowVisible: false,
-        contentStyle: { backgroundColor: "#F5F4F0" },
+        contentStyle: { backgroundColor: "#F8FAFC" },
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

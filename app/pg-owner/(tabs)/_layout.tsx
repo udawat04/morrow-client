@@ -30,8 +30,8 @@ export default function PGOwnerTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#C89B3C",
-        tabBarInactiveTintColor: "#5B6478",
+        tabBarActiveTintColor: "#2563EB",
+        tabBarInactiveTintColor: "#64748B",
         tabBarStyle: {
           position: "absolute",
           bottom: insets.bottom > 0 ? insets.bottom : 16,
@@ -39,12 +39,13 @@ export default function PGOwnerTabsLayout() {
           right: 16,
           height: 68,
           borderRadius: 24,
-          backgroundColor: "rgba(255, 255, 255, 0.95)",
-          borderTopWidth: 0,
+          backgroundColor: "rgba(255, 255, 255, 0.98)",
+          borderWidth: 1,
+          borderColor: "#E2E8F0",
           elevation: 8,
-          shadowColor: "#1B2A4C",
+          shadowColor: "#0F172A",
           shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: 0.12,
+          shadowOpacity: 0.08,
           shadowRadius: 10,
           paddingTop: 8,
           paddingBottom: 10,

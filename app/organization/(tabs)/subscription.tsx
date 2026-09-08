@@ -38,8 +38,8 @@ export default function OrganizationSubscriptionScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-parchment items-center justify-center">
-        <ActivityIndicator size="large" color="#1B2A4C" />
+      <View className="flex-1 bg-app-bg items-center justify-center">
+        <ActivityIndicator size="large" color="#2563EB" />
       </View>
     );
   }
@@ -48,40 +48,40 @@ export default function OrganizationSubscriptionScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-parchment"
+      className="flex-1 bg-app-bg"
       contentContainerClassName="px-5 pt-12 pb-20"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#1B2A4C"]} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#2563EB"]} />}
     >
       {/* Header */}
       <View className="mb-6">
-        <Text className="font-inter font-bold text-xs uppercase tracking-widest text-slate">
+        <Text className="font-inter font-bold text-xs uppercase tracking-widest text-text-secondary">
           Plan & Capacity
         </Text>
-        <Text className="font-fraunces text-3xl text-ink mt-1">Subscription Usage</Text>
+        <Text className="font-fraunces text-3xl font-bold text-text-heading mt-1">Subscription Usage</Text>
       </View>
 
       {/* Plan Card */}
-      <View className="bg-ink rounded-3xl p-6 mb-6 shadow-md border border-slate/30">
+      <View className="bg-brand-navy rounded-3xl p-6 mb-6 shadow-xs border border-brand-navy-hover">
         <View className="flex-row items-center justify-between mb-4">
-          <View className="bg-gold/20 px-3 py-1 rounded-full border border-gold/40">
-            <Text className="font-inter font-bold text-xs text-gold uppercase tracking-wider">
+          <View className="bg-brand-blue/20 px-3 py-1 rounded-full border border-brand-blue/40">
+            <Text className="font-inter font-bold text-xs text-brand-blue-soft uppercase tracking-wider">
               {usage?.planName || "Organization Plan"}
             </Text>
           </View>
-          <Text className="font-inter text-xs text-parchment/60">Active Subscription</Text>
+          <Text className="font-inter text-xs text-white/60">Active Subscription</Text>
         </View>
 
-        <Text className="font-fraunces text-3xl text-parchment font-bold mb-1">
+        <Text className="font-fraunces text-3xl text-white font-bold mb-1">
           {usage?.planName || "Enterprise Tier"}
         </Text>
-        <Text className="font-inter text-xs text-slate mt-0.5">
+        <Text className="font-inter text-xs text-white/70 mt-0.5">
           Billing Period: Monthly • All core modules enabled
         </Text>
       </View>
 
       {/* Usage Progress Cards */}
-      <View className="bg-white rounded-3xl p-5 border border-slate/15 mb-6 shadow-sm">
-        <Text className="font-fraunces text-xl text-ink mb-4">Resource Allocation</Text>
+      <View className="bg-white rounded-3xl p-5 border border-card-border mb-6 shadow-xs">
+        <Text className="font-fraunces text-xl font-bold text-text-heading mb-4">Resource Allocation</Text>
 
         <UsageCard
           label="Properties (PGs)"
@@ -91,7 +91,7 @@ export default function OrganizationSubscriptionScreen() {
         />
 
         <UsageCard
-          label="Total Tenants / Beds"
+          label="Total Members / Beds"
           current={usage?.currentMembers ?? 0}
           max={usage?.maxMembers ?? 100}
           icon="people-outline"
@@ -113,8 +113,8 @@ export default function OrganizationSubscriptionScreen() {
       </View>
 
       {/* Feature Matrix */}
-      <View className="bg-white rounded-3xl p-5 border border-slate/15 mb-6 shadow-sm">
-        <Text className="font-fraunces text-xl text-ink mb-3">Included Features</Text>
+      <View className="bg-white rounded-3xl p-5 border border-card-border mb-6 shadow-xs">
+        <Text className="font-fraunces text-xl font-bold text-text-heading mb-3">Included Features</Text>
 
         <FeatureItem title="Multi-Property Consolidated Dashboard" enabled={true} />
         <FeatureItem title="Staff / PG Manager Accounts" enabled={true} />
@@ -142,36 +142,36 @@ function UsageCard({
   const isNearLimit = percentage >= 85;
 
   return (
-    <View className="bg-parchment rounded-2xl p-4 border border-slate/15 mb-3">
+    <View className="bg-app-bg rounded-2xl p-4 border border-card-border mb-3">
       <View className="flex-row items-center justify-between mb-2">
         <View className="flex-row items-center gap-2">
-          <Ionicons name={icon} size={16} color="#1B2A4C" />
-          <Text className="font-inter font-bold text-xs text-ink">{label}</Text>
+          <Ionicons name={icon} size={16} color="#2563EB" />
+          <Text className="font-inter font-bold text-xs text-text-heading">{label}</Text>
         </View>
-        <Text className="font-inter font-bold text-xs text-ink">
-          {current} <Text className="text-slate font-normal">/ {max}</Text>
+        <Text className="font-inter font-bold text-xs text-text-heading">
+          {current} <Text className="text-text-secondary font-normal">/ {max}</Text>
         </Text>
       </View>
 
-      <View className="h-2.5 rounded-full bg-slate/15 overflow-hidden">
+      <View className="h-2 rounded-full bg-slate/10 overflow-hidden">
         <View
           style={{ width: `${percentage}%` }}
-          className={`h-full rounded-full ${isNearLimit ? "bg-rust" : "bg-ink"}`}
+          className={`h-full rounded-full ${isNearLimit ? "bg-rose" : "bg-brand-blue"}`}
         />
       </View>
-      <Text className="font-inter text-[10px] text-slate text-right mt-1">{percentage}% capacity utilized</Text>
+      <Text className="font-inter text-[10px] text-text-secondary text-right mt-1">{percentage}% capacity utilized</Text>
     </View>
   );
 }
 
 function FeatureItem({ title, enabled }: { title: string; enabled: boolean }) {
   return (
-    <View className="flex-row items-center justify-between py-2.5 border-b border-slate/10 last:border-b-0">
-      <Text className="font-inter text-xs text-ink">{title}</Text>
+    <View className="flex-row items-center justify-between py-2.5 border-b border-card-border last:border-b-0">
+      <Text className="font-inter text-xs text-text-heading">{title}</Text>
       <Ionicons
         name={enabled ? "checkmark-circle" : "close-circle"}
         size={18}
-        color={enabled ? "#2E8B57" : "#5B6478"}
+        color={enabled ? "#16A34A" : "#94A3B8"}
       />
     </View>
   );

@@ -49,9 +49,9 @@ export default function OrganizationDashboardScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-parchment items-center justify-center">
-        <ActivityIndicator size="large" color="#1B2A4C" />
-        <Text className="font-inter text-slate text-sm mt-3">Loading Organization Portfolio...</Text>
+      <View className="flex-1 bg-app-bg items-center justify-center">
+        <ActivityIndicator size="large" color="#2563EB" />
+        <Text className="font-inter text-text-secondary text-sm mt-3">Loading Organization Portfolio...</Text>
       </View>
     );
   }
@@ -62,28 +62,30 @@ export default function OrganizationDashboardScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-parchment"
+      className="flex-1 bg-app-bg"
       contentContainerClassName="px-5 pt-12 pb-20"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#1B2A4C"]} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#2563EB"]} />}
     >
       {/* Top Brand Banner */}
       <View className="flex-row items-center justify-between mb-6">
         <View>
           <View className="flex-row items-center gap-2">
-            <View className="w-2.5 h-2.5 rounded-full bg-gold" />
-            <Text className="font-inter font-bold text-xs uppercase tracking-widest text-slate">
+            <View className="w-2.5 h-2.5 rounded-full bg-brand-blue" />
+            <Text className="font-inter font-bold text-xs uppercase tracking-widest text-text-secondary">
               Organization Portfolio
             </Text>
           </View>
-          <Text className="font-fraunces text-3xl text-ink mt-1">{org?.name || "My Organization"}</Text>
+          <Text className="font-fraunces text-3xl font-bold text-text-heading mt-1">
+            {org?.name || "My Organization"}
+          </Text>
         </View>
 
         <Pressable
           onPress={() => router.push("/organization/pgs" as any)}
-          className="px-3.5 py-2 rounded-2xl bg-ink items-center justify-center flex-row gap-1 shadow-sm"
+          className="px-3.5 py-2 rounded-2xl bg-brand-navy items-center justify-center flex-row gap-1.5 shadow-xs"
         >
-          <Ionicons name="add" size={16} color="#FAF7F1" />
-          <Text className="font-inter font-semibold text-xs text-parchment">Add PG</Text>
+          <Ionicons name="add" size={16} color="#FFFFFF" />
+          <Text className="font-inter font-semibold text-xs text-white">Add PG</Text>
         </Pressable>
       </View>
 
@@ -94,56 +96,56 @@ export default function OrganizationDashboardScreen() {
           value={String(o?.totalPgs ?? 0)}
           icon="business-outline"
           subtitle={`${o?.activePgs ?? 0} active PGs`}
-          accent="#1B2A4C"
+          accent="#2563EB"
         />
         <MetricCard
-          title="Total Tenants"
+          title="Total Members"
           value={String(o?.activeMembers ?? 0)}
           icon="people-outline"
           subtitle={`${o?.checkedOutMembers ?? 0} checked out`}
-          accent="#2E8B57"
+          accent="#16A34A"
         />
         <MetricCard
           title="Occupancy Rate"
           value={`${o?.occupancyPercentage ?? 0}%`}
           icon="pie-chart-outline"
           subtitle={`${o?.totalRooms ?? 0} total rooms`}
-          accent="#C89B3C"
+          accent="#D97706"
         />
         <MetricCard
           title="Rent Collected"
           value={`₹${(o?.collectedRent ?? 0).toLocaleString("en-IN")}`}
           icon="cash-outline"
           subtitle={`${o?.collectionRate ?? 0}% collected`}
-          accent="#1B2A4C"
+          accent="#0F172A"
         />
       </View>
 
       {/* Rent Financial Overview Banner */}
-      <View className="bg-white rounded-3xl p-5 border border-slate/15 mb-6 shadow-sm">
+      <View className="bg-white rounded-3xl p-5 border border-card-border mb-6 shadow-xs">
         <View className="flex-row items-center justify-between mb-4">
-          <Text className="font-fraunces text-xl text-ink">Rent Collection (This Month)</Text>
-          <View className="bg-forest/10 px-2.5 py-1 rounded-full">
-            <Text className="font-inter font-bold text-xs text-forest">{o?.collectionRate ?? 0}% Rate</Text>
+          <Text className="font-fraunces text-xl font-bold text-text-heading">Rent Collection (This Month)</Text>
+          <View className="bg-emerald-soft px-2.5 py-1 rounded-full border border-emerald-accent/20">
+            <Text className="font-inter font-bold text-xs text-emerald-accent">{o?.collectionRate ?? 0}% Rate</Text>
           </View>
         </View>
 
-        <View className="flex-row justify-between bg-parchment rounded-2xl p-4 border border-slate/15 mb-3">
+        <View className="flex-row justify-between bg-app-bg rounded-2xl p-4 border border-card-border mb-3">
           <View>
-            <Text className="font-inter text-xs text-slate">Expected</Text>
-            <Text className="font-fraunces text-lg text-ink font-bold mt-0.5">
+            <Text className="font-inter text-xs text-text-secondary">Expected</Text>
+            <Text className="font-fraunces text-lg text-text-heading font-bold mt-0.5">
               ₹{(o?.expectedRent ?? 0).toLocaleString("en-IN")}
             </Text>
           </View>
-          <View className="border-l border-slate/20 pl-4">
-            <Text className="font-inter text-xs text-slate">Collected</Text>
-            <Text className="font-fraunces text-lg text-forest font-bold mt-0.5">
+          <View className="border-l border-card-border pl-4">
+            <Text className="font-inter text-xs text-text-secondary">Collected</Text>
+            <Text className="font-fraunces text-lg text-emerald-accent font-bold mt-0.5">
               ₹{(o?.collectedRent ?? 0).toLocaleString("en-IN")}
             </Text>
           </View>
-          <View className="border-l border-slate/20 pl-4">
-            <Text className="font-inter text-xs text-slate">Pending</Text>
-            <Text className="font-fraunces text-lg text-rust font-bold mt-0.5">
+          <View className="border-l border-card-border pl-4">
+            <Text className="font-inter text-xs text-text-secondary">Pending</Text>
+            <Text className="font-fraunces text-lg text-rose font-bold mt-0.5">
               ₹{(o?.pendingRent ?? 0).toLocaleString("en-IN")}
             </Text>
           </View>
@@ -151,43 +153,46 @@ export default function OrganizationDashboardScreen() {
 
         {/* Expenses Summary */}
         <View className="flex-row items-center justify-between pt-2">
-          <Text className="font-inter text-xs text-slate">
-            Today Expenses: <Text className="font-semibold text-ink">₹{(o?.todayExpenses ?? 0).toLocaleString("en-IN")}</Text>
+          <Text className="font-inter text-xs text-text-secondary">
+            Today Expenses: <Text className="font-semibold text-text-heading">₹{(o?.todayExpenses ?? 0).toLocaleString("en-IN")}</Text>
           </Text>
-          <Text className="font-inter text-xs text-slate">
-            Monthly Expenses: <Text className="font-semibold text-ink">₹{(o?.monthlyExpenses ?? 0).toLocaleString("en-IN")}</Text>
+          <Text className="font-inter text-xs text-text-secondary">
+            Monthly Expenses: <Text className="font-semibold text-text-heading">₹{(o?.monthlyExpenses ?? 0).toLocaleString("en-IN")}</Text>
           </Text>
         </View>
       </View>
 
-      {/* Property Performance Cards */}
+      {/* Property Breakdown Cards */}
       <View className="mb-6">
         <View className="flex-row items-center justify-between mb-4">
-          <Text className="font-fraunces text-2xl text-ink">Property Breakdown</Text>
-          <Pressable onPress={() => router.push("/organization/pgs" as any)}>
-            <Text className="font-inter font-semibold text-xs text-gold">Manage All →</Text>
+          <Text className="font-fraunces text-2xl font-bold text-text-heading">Property Breakdown</Text>
+          <Pressable onPress={() => router.push("/organization/pgs" as any)} className="flex-row items-center gap-1">
+            <Text className="font-inter font-semibold text-xs text-brand-blue">Manage All</Text>
+            <Ionicons name="arrow-forward" size={12} color="#2563EB" />
           </Pressable>
         </View>
 
         {data?.pgPerformance && data.pgPerformance.length > 0 ? (
           <View className="gap-4">
             {data.pgPerformance.map((pg) => (
-              <View key={pg.id} className="bg-white rounded-3xl p-5 border border-slate/15 shadow-sm">
+              <View key={pg.id} className="bg-white rounded-3xl p-5 border border-card-border shadow-xs">
                 <View className="flex-row items-start justify-between mb-3">
                   <View className="flex-1 pr-3">
-                    <Text className="font-inter font-bold text-lg text-ink">{pg.name}</Text>
-                    <Text className="font-inter text-xs text-slate mt-0.5" numberOfLines={1}>
+                    <Text className="font-inter font-bold text-lg text-text-heading">{pg.name}</Text>
+                    <Text className="font-inter text-xs text-text-secondary mt-0.5" numberOfLines={1}>
                       {pg.address}
                     </Text>
                   </View>
                   <View
-                    className={`px-2.5 py-0.5 rounded-full ${
-                      pg.status === "ACTIVE" ? "bg-forest/10" : "bg-rust/10"
+                    className={`px-2.5 py-0.5 rounded-full border ${
+                      pg.status === "ACTIVE"
+                        ? "bg-emerald-soft border-emerald-accent/20"
+                        : "bg-rose-soft border-rose/20"
                     }`}
                   >
                     <Text
                       className={`font-inter font-bold text-[11px] ${
-                        pg.status === "ACTIVE" ? "text-forest" : "text-rust"
+                        pg.status === "ACTIVE" ? "text-emerald-accent" : "text-rose"
                       }`}
                     >
                       {pg.status}
@@ -196,47 +201,47 @@ export default function OrganizationDashboardScreen() {
                 </View>
 
                 {/* PG Mini Stats */}
-                <View className="flex-row justify-between bg-parchment rounded-2xl p-3 border border-slate/15 mb-4">
+                <View className="flex-row justify-between bg-app-bg rounded-2xl p-3 border border-card-border mb-4">
                   <View className="items-center flex-1">
-                    <Text className="font-fraunces font-bold text-base text-ink">{pg.activeMembers}</Text>
-                    <Text className="font-inter text-[10px] text-slate">Tenants</Text>
+                    <Text className="font-fraunces font-bold text-base text-text-heading">{pg.activeMembers}</Text>
+                    <Text className="font-inter text-[10px] text-text-secondary">Members</Text>
                   </View>
-                  <View className="items-center flex-1 border-l border-r border-slate/20">
-                    <Text className="font-fraunces font-bold text-base text-ink">{pg.totalRooms}</Text>
-                    <Text className="font-inter text-[10px] text-slate">Rooms</Text>
+                  <View className="items-center flex-1 border-l border-r border-card-border">
+                    <Text className="font-fraunces font-bold text-base text-text-heading">{pg.totalRooms}</Text>
+                    <Text className="font-inter text-[10px] text-text-secondary">Rooms</Text>
                   </View>
-                  <View className="items-center flex-1 border-r border-slate/20">
-                    <Text className="font-fraunces font-bold text-base text-gold">{pg.occupancyPercentage}%</Text>
-                    <Text className="font-inter text-[10px] text-slate">Occupancy</Text>
+                  <View className="items-center flex-1 border-r border-card-border">
+                    <Text className="font-fraunces font-bold text-base text-brand-blue">{pg.occupancyPercentage}%</Text>
+                    <Text className="font-inter text-[10px] text-text-secondary">Occupancy</Text>
                   </View>
                   <View className="items-center flex-1">
-                    <Text className="font-fraunces font-bold text-base text-forest">
+                    <Text className="font-fraunces font-bold text-base text-emerald-accent">
                       ₹{(pg.collectedRent || 0).toLocaleString("en-IN")}
                     </Text>
-                    <Text className="font-inter text-[10px] text-slate">Collected</Text>
+                    <Text className="font-inter text-[10px] text-text-secondary">Collected</Text>
                   </View>
                 </View>
 
                 {/* Manage PG Action Button */}
                 <Pressable
                   onPress={() => managePg(pg)}
-                  className="h-11 rounded-2xl bg-ink items-center justify-center flex-row gap-2 shadow-sm"
+                  className="h-11 rounded-2xl bg-brand-blue active:bg-brand-blue-hover items-center justify-center flex-row gap-2 shadow-xs"
                 >
-                  <Text className="font-inter font-semibold text-xs text-parchment">Switch & Manage PG</Text>
-                  <Ionicons name="arrow-forward" size={14} color="#FAF7F1" />
+                  <Text className="font-inter font-semibold text-xs text-white">Switch & Manage PG</Text>
+                  <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
                 </Pressable>
               </View>
             ))}
           </View>
         ) : (
-          <View className="bg-white rounded-3xl p-8 border border-slate/15 items-center">
-            <Ionicons name="business-outline" size={48} color="#5B6478" />
-            <Text className="font-inter font-semibold text-ink text-base mt-3">No properties added yet</Text>
+          <View className="bg-white rounded-3xl p-8 border border-card-border items-center">
+            <Ionicons name="business-outline" size={48} color="#94A3B8" />
+            <Text className="font-inter font-semibold text-text-heading text-base mt-3">No properties added yet</Text>
             <Pressable
               onPress={() => router.push("/organization/pgs" as any)}
-              className="mt-3 px-4 py-2 rounded-xl bg-ink"
+              className="mt-3 px-4 py-2 rounded-xl bg-brand-navy"
             >
-              <Text className="font-inter font-semibold text-xs text-parchment">Add Your First PG</Text>
+              <Text className="font-inter font-semibold text-xs text-white">Add Your First PG</Text>
             </Pressable>
           </View>
         )}
@@ -244,16 +249,17 @@ export default function OrganizationDashboardScreen() {
 
       {/* Plan Usage Section */}
       {usage ? (
-        <View className="bg-white rounded-3xl p-5 border border-slate/15 mb-6 shadow-sm">
+        <View className="bg-white rounded-3xl p-5 border border-card-border mb-6 shadow-xs">
           <View className="flex-row items-center justify-between mb-4">
-            <Text className="font-fraunces text-xl text-ink">Plan Limits & Usage</Text>
-            <Pressable onPress={() => router.push("/organization/subscription" as any)}>
-              <Text className="font-inter font-semibold text-xs text-gold">Details →</Text>
+            <Text className="font-fraunces text-xl font-bold text-text-heading">Plan Limits & Usage</Text>
+            <Pressable onPress={() => router.push("/organization/subscription" as any)} className="flex-row items-center gap-1">
+              <Text className="font-inter font-semibold text-xs text-brand-blue">Details</Text>
+              <Ionicons name="arrow-forward" size={12} color="#2563EB" />
             </Pressable>
           </View>
 
           <UsageRow label="Properties (PGs)" current={usage.currentPgs} max={usage.maxPgs} />
-          <UsageRow label="Total Tenants" current={usage.currentMembers} max={usage.maxMembers} />
+          <UsageRow label="Total Members" current={usage.currentMembers} max={usage.maxMembers} />
           <UsageRow label="Total Rooms" current={usage.currentRooms} max={usage.maxRooms} />
           <UsageRow label="PG Managers" current={usage.currentManagers} max={usage.maxManagers} />
         </View>
@@ -278,15 +284,15 @@ function MetricCard({
   return (
     <View
       style={{ width: "48%" }}
-      className="bg-white rounded-3xl p-4 border border-slate/15 shadow-sm justify-between min-h-[115px]"
+      className="bg-white rounded-3xl p-4 border border-card-border shadow-xs justify-between min-h-[115px]"
     >
       <View className="flex-row items-center justify-between">
-        <Text className="font-inter text-xs font-semibold text-slate">{title}</Text>
+        <Text className="font-inter text-xs font-semibold text-text-secondary">{title}</Text>
         <Ionicons name={icon} size={18} color={accent} />
       </View>
       <View className="mt-2">
-        <Text className="font-fraunces text-2xl text-ink font-bold">{value}</Text>
-        <Text className="font-inter text-[11px] text-slate mt-0.5" numberOfLines={1}>
+        <Text className="font-fraunces text-2xl text-text-heading font-bold">{value}</Text>
+        <Text className="font-inter text-[11px] text-text-secondary mt-0.5" numberOfLines={1}>
           {subtitle}
         </Text>
       </View>
@@ -299,15 +305,15 @@ function UsageRow({ label, current, max }: { label: string; current: number; max
   return (
     <View className="mb-3">
       <View className="flex-row justify-between mb-1">
-        <Text className="font-inter text-xs text-slate">{label}</Text>
-        <Text className="font-inter font-bold text-xs text-ink">
+        <Text className="font-inter text-xs text-text-secondary">{label}</Text>
+        <Text className="font-inter font-bold text-xs text-text-heading">
           {current} / {max}
         </Text>
       </View>
       <View className="h-2 rounded-full bg-slate/10 overflow-hidden">
         <View
           style={{ width: `${percentage}%` }}
-          className={`h-full rounded-full ${percentage > 85 ? "bg-rust" : "bg-ink"}`}
+          className={`h-full rounded-full ${percentage > 85 ? "bg-rose" : "bg-brand-blue"}`}
         />
       </View>
     </View>

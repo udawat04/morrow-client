@@ -48,21 +48,17 @@ export default function ExpensesScreen() {
     return { cashTotal: cashSum, upiTotal: upiSum, filteredItems: filtered };
   }, [e, selectedCategory]);
 
-  const getCategoryEmoji = (category: string, productName: string) => {
+  const getCategoryIcon = (category: string, productName: string): keyof typeof Ionicons.glyphMap => {
     const prod = (productName || "").toLowerCase();
     const cat = (category || "").toLowerCase();
 
-    if (prod.includes("milk") || prod.includes("doodh")) return "🥛";
-    if (prod.includes("bread") || prod.includes("egg")) return "🍞";
-    if (prod.includes("bulb") || prod.includes("light") || prod.includes("wire")) return "💡";
-    if (prod.includes("wifi") || prod.includes("internet") || prod.includes("bill")) return "📶";
-    if (prod.includes("repair") || prod.includes("tool") || prod.includes("plumber")) return "🔧";
-    if (prod.includes("soap") || prod.includes("cleaner") || prod.includes("dustbin")) return "🧼";
+    if (prod.includes("milk") || prod.includes("doodh") || prod.includes("bread") || prod.includes("egg") || cat === "grocery") return "basket-outline";
+    if (prod.includes("bulb") || prod.includes("light") || prod.includes("wire") || cat === "utility") return "flash-outline";
+    if (prod.includes("wifi") || prod.includes("internet") || prod.includes("bill")) return "wifi-outline";
+    if (prod.includes("repair") || prod.includes("tool") || prod.includes("plumber") || cat === "maintenance") return "construct-outline";
+    if (prod.includes("soap") || prod.includes("cleaner") || prod.includes("dustbin")) return "sparkles-outline";
 
-    if (cat === "grocery") return "🛒";
-    if (cat === "utility") return "⚡";
-    if (cat === "maintenance") return "🛠️";
-    return "📦";
+    return "cube-outline";
   };
 
   if (q.isPending) return <LoadingState label="Loading today's expenses…" />;
@@ -287,7 +283,7 @@ export default function ExpensesScreen() {
                 </View>
               ) : (
                 filteredItems.map((item, idx) => {
-                  const emoji = getCategoryEmoji(item.categoryName || "", item.productName);
+                  const iconName = getCategoryIcon(item.categoryName || "", item.productName);
                   const itemMethod = item.paymentMethod || "CASH";
 
                   return (
@@ -299,8 +295,8 @@ export default function ExpensesScreen() {
                       className="bg-white border border-line rounded-[20px] p-4 flex-row items-center justify-between shadow-sm active:opacity-95"
                     >
                       <View className="flex-row items-center flex-1 mr-3">
-                        <View className="w-10 h-10 rounded-[12px] bg-bone items-center justify-center mr-3">
-                          <Text className="text-base">{emoji}</Text>
+                        <View className="w-10 h-10 rounded-[12px] bg-slate-100 items-center justify-center mr-3">
+                          <Ionicons name={iconName} size={18} color="#2563EB" />
                         </View>
                         <View className="flex-1">
                           <Text className="font-inter font-bold text-ink-dark text-sm" numberOfLines={1}>

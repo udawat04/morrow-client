@@ -23,7 +23,7 @@ import { useToast } from "../../../src/components/ui/Toast";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function PGOwnerDashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, selectedPgName, switchPg } = useAuth();
   const members = useMembers();
   const rents = useCurrentRents();
   const expense = useTodayExpense();
@@ -106,21 +106,49 @@ export default function PGOwnerDashboard() {
   const getAvatarBg = (name: string) => {
     const firstChar = name ? name[0].toUpperCase() : "A";
     if (firstChar >= "A" && firstChar <= "H") {
-      return "#A9782E"; // brass
+      return "#2563EB"; // blue
     } else if (firstChar >= "I" && firstChar <= "P") {
-      return "#3F6B52"; // sage
+      return "#0D9488"; // teal
     }
-    return "#14182A"; // ink-dark
+    return "#0F172A"; // navy
   };
 
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 88 }]}>
+        {/* Organization Portfolio Banner (When viewed by Org Owner) */}
+        {user?.role === "ORGANIZATION_OWNER" && (
+          <View style={styles.orgContextBanner}>
+            <View style={styles.orgContextLeft}>
+              <View style={styles.orgBadgeIcon}>
+                <Ionicons name="business" size={16} color="#2563EB" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.orgContextEyebrow}>ORGANIZATION PORTFOLIO</Text>
+                <Text style={styles.orgContextName} numberOfLines={1}>
+                  Managing: {selectedPgName || "Selected Property"}
+                </Text>
+              </View>
+            </View>
+            <TouchableOpacity
+              onPress={() => {
+                switchPg(null);
+                router.replace("/organization");
+              }}
+              activeOpacity={0.7}
+              style={styles.backToOrgBtn}
+            >
+              <Ionicons name="arrow-back" size={14} color="#2563EB" />
+              <Text style={styles.backToOrgText}>Back to Org</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Topbar / Header */}
         <View style={styles.topbar}>
           <View style={styles.brand}>
             <View style={styles.brandMark}>
-              <Ionicons name="home" size={15} color="#FFF" />
+              <Ionicons name="business" size={16} color="#FFF" />
             </View>
             <Text style={styles.brandName}>MORROW PG</Text>
           </View>
@@ -139,8 +167,8 @@ export default function PGOwnerDashboard() {
         {/* Greeting Section */}
         <View style={styles.greetingBlock}>
           <Text style={styles.eyebrow}>{todayStr} · TODAY{"'S"} STATUS</Text>
-          <Text style={styles.greeting}>Hello, {user?.name || "Nakul"} 👋</Text>
-          <Text style={styles.subtitle}>Here is your PG summary for today.</Text>
+          <Text style={styles.greeting}>Hello, {user?.name || "Manager"}</Text>
+          <Text style={styles.subtitle}>Here is your property operational summary for today.</Text>
         </View>
 
         {/* Key Metrics Stats Grid (2 Columns) */}
@@ -179,7 +207,7 @@ export default function PGOwnerDashboard() {
             activeOpacity={0.7}
             style={[styles.badgeIcon, styles.sageBadge]}
           >
-            <Ionicons name="receipt-outline" size={20} color="#3F6B52" />
+            <Ionicons name="receipt-outline" size={20} color="#059669" />
           </TouchableOpacity>
         </View>
 
@@ -195,7 +223,7 @@ export default function PGOwnerDashboard() {
               style={[styles.card, styles.actionCard]}
             >
               <View style={[styles.badgeIcon, styles.brassBadge]}>
-                <Ionicons name="person-add-outline" size={18} color="#A9782E" />
+                <Ionicons name="person-add-outline" size={18} color="#2563EB" />
               </View>
               <Text style={styles.actionTitle}>Add Member</Text>
             </TouchableOpacity>
@@ -208,7 +236,7 @@ export default function PGOwnerDashboard() {
               style={[styles.card, styles.actionCard]}
             >
               <View style={[styles.badgeIcon, styles.sageBadge]}>
-                <Ionicons name="cash-outline" size={18} color="#3F6B52" />
+                <Ionicons name="cash-outline" size={18} color="#059669" />
               </View>
               <Text style={styles.actionTitle}>Add Expense</Text>
             </TouchableOpacity>
@@ -221,7 +249,7 @@ export default function PGOwnerDashboard() {
               style={[styles.card, styles.actionCard]}
             >
               <View style={[styles.badgeIcon, styles.amberBadge]}>
-                <Ionicons name="business-outline" size={18} color="#B8863A" />
+                <Ionicons name="bed-outline" size={18} color="#D97706" />
               </View>
               <Text style={styles.actionTitle}>Add Room</Text>
             </TouchableOpacity>
@@ -235,7 +263,7 @@ export default function PGOwnerDashboard() {
             {/* Paid Card */}
             <View style={[styles.card, styles.pillCard]}>
               <View style={[styles.badgeIcon, styles.sageBadge, styles.pillBadge]}>
-                <Ionicons name="checkmark-sharp" size={16} color="#3F6B52" />
+                <Ionicons name="checkmark-sharp" size={16} color="#059669" />
               </View>
               <View>
                 <Text style={styles.pillNum}>{paidCount}</Text>
@@ -246,7 +274,7 @@ export default function PGOwnerDashboard() {
             {/* Pending Card */}
             <View style={[styles.card, styles.pillCard]}>
               <View style={[styles.badgeIcon, styles.roseBadge, styles.pillBadge]}>
-                <Ionicons name="alert-outline" size={16} color="#A8483F" />
+                <Ionicons name="alert-circle-outline" size={16} color="#DC2626" />
               </View>
               <View>
                 <Text style={styles.pillNum}>{pendingCount}</Text>
@@ -276,7 +304,7 @@ export default function PGOwnerDashboard() {
                     <Ionicons
                       name="checkmark-circle-outline"
                       size={24}
-                      color="#3F6B52"
+                      color="#059669"
                     />
                     <Text style={styles.emptyText}>
                       All rent balances settled!
@@ -348,7 +376,7 @@ export default function PGOwnerDashboard() {
                       </View>
                       <View style={{ alignItems: "flex-end" }}>
                         <Text style={styles.dueInfoLabel}>Pending</Text>
-                        <Text style={[styles.dueInfoVal, { color: "#A8483F" }]}>₹{remainingAmountVal.toLocaleString("en-IN")}</Text>
+                        <Text style={[styles.dueInfoVal, { color: "#DC2626" }]}>₹{remainingAmountVal.toLocaleString("en-IN")}</Text>
                       </View>
                     </View>
 
@@ -367,7 +395,7 @@ export default function PGOwnerDashboard() {
                         activeOpacity={0.7}
                         style={styles.dueWhatsAppBtn}
                       >
-                        <Ionicons name="logo-whatsapp" size={18} color="#2F7A4D" />
+                        <Ionicons name="logo-whatsapp" size={18} color="#16A34A" />
                       </TouchableOpacity>
                     </View>
                   </TouchableOpacity>
@@ -389,7 +417,7 @@ export default function PGOwnerDashboard() {
             <Ionicons
               name="arrow-forward-outline"
               size={14}
-              color="#A9782E"
+              color="#2563EB"
             />
           </TouchableOpacity>
         </View>
@@ -415,6 +443,37 @@ export default function PGOwnerDashboard() {
             </View>
             <View style={styles.dropdownDivider} />
 
+            {user?.role === "ORGANIZATION_OWNER" && (
+              <>
+                <TouchableOpacity
+                  onPress={() => {
+                    setShowProfileMenu(false);
+                    switchPg(null);
+                    router.replace("/organization");
+                  }}
+                  activeOpacity={0.6}
+                  style={styles.dropdownOption}
+                >
+                  <Ionicons name="business-outline" size={18} color="#2563EB" />
+                  <Text style={[styles.dropdownOptionText, { color: "#2563EB" }]}>Org Portfolio</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    setShowProfileMenu(false);
+                    router.push("/organization/(tabs)/pgs" as any);
+                  }}
+                  activeOpacity={0.6}
+                  style={styles.dropdownOption}
+                >
+                  <Ionicons name="swap-horizontal-outline" size={18} color="#2563EB" />
+                  <Text style={styles.dropdownOptionText}>Switch Property</Text>
+                </TouchableOpacity>
+
+                <View style={styles.dropdownDivider} />
+              </>
+            )}
+
             <TouchableOpacity
               onPress={() => {
                 setShowProfileMenu(false);
@@ -423,7 +482,7 @@ export default function PGOwnerDashboard() {
               activeOpacity={0.6}
               style={styles.dropdownOption}
             >
-              <Ionicons name="person-outline" size={18} color="#A9782E" />
+              <Ionicons name="person-outline" size={18} color="#2563EB" />
               <Text style={styles.dropdownOptionText}>My Profile</Text>
             </TouchableOpacity>
 
@@ -435,7 +494,7 @@ export default function PGOwnerDashboard() {
               activeOpacity={0.6}
               style={[styles.dropdownOption, styles.dropdownOptionRose]}
             >
-              <Ionicons name="log-out-outline" size={18} color="#A8483F" />
+              <Ionicons name="log-out-outline" size={18} color="#DC2626" />
               <Text style={[styles.dropdownOptionText, styles.textRose]}>
                 Logout
               </Text>
@@ -450,12 +509,66 @@ export default function PGOwnerDashboard() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F4F0", // bone
+    backgroundColor: "#F8FAFC",
   },
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 56,
     paddingBottom: 110,
+  },
+  orgContextBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#EFF6FF",
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 18,
+  },
+  orgContextLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+  },
+  orgBadgeIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: "#DBEAFE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  orgContextEyebrow: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: "#2563EB",
+    letterSpacing: 0.8,
+  },
+  orgContextName: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#0F172A",
+    marginTop: 1,
+  },
+  backToOrgBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+  },
+  backToOrgText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#2563EB",
   },
   topbar: {
     flexDirection: "row",
@@ -471,12 +584,12 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: "#A9782E", // brass
+    backgroundColor: "#2563EB",
     alignItems: "center",
     justifyContent: "center",
     ...Platform.select({
       ios: {
-        shadowColor: "#A9782E",
+        shadowColor: "#2563EB",
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.2,
         shadowRadius: 6,
@@ -487,27 +600,27 @@ const styles = StyleSheet.create({
     }),
   },
   brandName: {
-    fontFamily: Platform.select({ ios: "Fraunces", android: "serif" }),
+    fontFamily: Platform.select({ ios: "System", android: "sans-serif" }),
     fontSize: 14,
     fontWeight: "800",
     letterSpacing: 0.8,
-    color: "#14182A", // ink-dark
+    color: "#0F172A",
     marginLeft: 10,
   },
   avatarButton: {
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: "#F1E4CB", // brass-soft
+    backgroundColor: "#EFF6FF",
     borderWidth: 1,
-    borderColor: "#E6E3DC", // line
+    borderColor: "#BFDBFE",
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: {
     fontWeight: "800",
     fontSize: 14,
-    color: "#A9782E", // brass
+    color: "#2563EB",
   },
   greetingBlock: {
     marginBottom: 20,
@@ -516,36 +629,36 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     letterSpacing: 1.2,
     textTransform: "uppercase",
-    color: "#A9782E", // brass
+    color: "#2563EB",
     fontWeight: "800",
     marginBottom: 4,
   },
   greeting: {
     fontSize: 26,
     fontWeight: "800",
-    color: "#14182A", // ink-dark
+    color: "#0F172A",
     lineHeight: 32,
   },
   subtitle: {
     fontSize: 13,
-    color: "#3C4257", // ink-soft
+    color: "#64748B",
     marginTop: 4,
     fontWeight: "500",
   },
   card: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC", // line
-    borderRadius: 20,
+    borderColor: "#E2E8F0",
+    borderRadius: 16,
     ...Platform.select({
       ios: {
-        shadowColor: "#14182A",
-        shadowOffset: { width: 0, height: 8 },
+        shadowColor: "#0F172A",
+        shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.04,
-        shadowRadius: 12,
+        shadowRadius: 8,
       },
       android: {
-        elevation: 3,
+        elevation: 2,
       },
     }),
   },
@@ -560,32 +673,32 @@ const styles = StyleSheet.create({
   },
   brassAccent: {
     borderTopWidth: 3.5,
-    borderTopColor: "#A9782E", // brass
+    borderTopColor: "#2563EB",
   },
   roseAccent: {
     borderTopWidth: 3.5,
-    borderTopColor: "#A8483F", // rose
+    borderTopColor: "#DC2626",
   },
   sageAccent: {
     borderTopWidth: 3.5,
-    borderTopColor: "#3F6B52", // sage
+    borderTopColor: "#059669",
   },
   statLabel: {
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 0.8,
-    color: "#8A8776",
+    color: "#64748B",
     marginBottom: 8,
   },
   statValue: {
     fontFamily: Platform.select({ ios: "Courier", android: "monospace" }),
     fontWeight: "700",
     fontSize: 23,
-    color: "#14182A", // ink-dark
+    color: "#0F172A",
   },
   statCaption: {
     fontSize: 11.5,
-    color: "#3C4257", // ink-soft
+    color: "#64748B",
     marginTop: 4,
     fontWeight: "500",
   },
@@ -608,24 +721,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   brassBadge: {
-    backgroundColor: "#F1E4CB", // brass-soft
+    backgroundColor: "#EFF6FF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: "#DBEAFE",
   },
   sageBadge: {
-    backgroundColor: "#E1EBE4", // sage-soft
+    backgroundColor: "#ECFDF5",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: "#D1FAE5",
   },
   roseBadge: {
-    backgroundColor: "#F3E2DF", // rose-soft
+    backgroundColor: "#FEF2F2",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: "#FEE2E2",
   },
   amberBadge: {
-    backgroundColor: "#F5EAD3", // amber-soft
+    backgroundColor: "#FFFBEB",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: "#FDE68A",
   },
   section: {
     marginBottom: 22,
@@ -633,7 +746,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontWeight: "700",
     fontSize: 15.5,
-    color: "#14182A",
+    color: "#0F172A",
     marginBottom: 12,
   },
   quickActionGrid: {
@@ -649,7 +762,7 @@ const styles = StyleSheet.create({
   actionTitle: {
     fontWeight: "700",
     fontSize: 11,
-    color: "#14182A",
+    color: "#0F172A",
     marginTop: 10,
   },
   pillCard: {
@@ -668,11 +781,11 @@ const styles = StyleSheet.create({
     fontFamily: Platform.select({ ios: "Courier", android: "monospace" }),
     fontWeight: "700",
     fontSize: 19,
-    color: "#14182A",
+    color: "#0F172A",
   },
   pillCap: {
     fontSize: 11.5,
-    color: "#3C4257",
+    color: "#64748B",
     fontWeight: "500",
     marginTop: 1,
   },
@@ -685,7 +798,7 @@ const styles = StyleSheet.create({
   listHeaderAction: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#A9782E",
+    color: "#2563EB",
   },
   listContainer: {
     gap: 12,
@@ -697,23 +810,22 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 11.5,
-    color: "#3C4257",
+    color: "#64748B",
     marginTop: 6,
     fontWeight: "500",
   },
-  // Redesigned spacious cards matching Rent screen card vocabulary
   dueRentCard: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
-    borderRadius: 20,
+    borderColor: "#E2E8F0",
+    borderRadius: 16,
     padding: 16,
     ...Platform.select({
       ios: {
-        shadowColor: "#14182A",
-        shadowOffset: { width: 0, height: 6 },
+        shadowColor: "#0F172A",
+        shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.03,
-        shadowRadius: 10,
+        shadowRadius: 8,
       },
       android: {
         elevation: 2,
@@ -736,7 +848,7 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: "#E2E8F0",
   },
   dueAvatarCircle: {
     width: 38,
@@ -757,17 +869,17 @@ const styles = StyleSheet.create({
   dueNameText: {
     fontWeight: "700",
     fontSize: 13.5,
-    color: "#14182A",
+    color: "#0F172A",
   },
   dueRoomText: {
     fontSize: 11.5,
-    color: "#3C4257",
+    color: "#64748B",
     marginTop: 1.5,
   },
   dueBadge: {
-    backgroundColor: "#F3E2DF", // rose-soft
+    backgroundColor: "#FEF2F2",
     borderWidth: 1,
-    borderColor: "#F3E2DF",
+    borderColor: "#FEE2E2",
     paddingHorizontal: 8,
     paddingVertical: 2.5,
     borderRadius: 12,
@@ -775,12 +887,12 @@ const styles = StyleSheet.create({
   dueBadgeText: {
     fontSize: 9,
     fontWeight: "700",
-    color: "#A8483F", // rose
+    color: "#DC2626",
     letterSpacing: 0.5,
   },
   dueDivider: {
     height: 1,
-    backgroundColor: "#E6E3DC",
+    backgroundColor: "#F1F5F9",
     marginVertical: 12,
   },
   dueInfoRow: {
@@ -792,7 +904,7 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: "700",
     textTransform: "uppercase",
-    color: "#8A8776",
+    color: "#64748B",
     letterSpacing: 0.5,
     marginBottom: 4,
   },
@@ -800,7 +912,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
     fontWeight: "700",
     fontSize: 13.5,
-    color: "#14182A",
+    color: "#0F172A",
   },
   dueActionRow: {
     flexDirection: "row",
@@ -811,30 +923,31 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: "#E2F2E7", // wa-soft
+    backgroundColor: "#ECFDF5",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E2F2E7",
+    borderColor: "#D1FAE5",
   },
   dueCollectBtn: {
     flex: 1,
-    backgroundColor: "#14182A", // ink-dark
+    backgroundColor: "#0F172A",
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
+    paddingVertical: 10,
   },
   dueCollectBtnText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: "700",
     color: "#FFFFFF",
   },
   viewAllButton: {
     width: "100%",
-    backgroundColor: "#F1E4CB", // brass-soft
+    backgroundColor: "#EFF6FF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
-    borderRadius: 20,
+    borderColor: "#BFDBFE",
+    borderRadius: 12,
     padding: 14,
     flexDirection: "row",
     alignItems: "center",
@@ -845,17 +958,17 @@ const styles = StyleSheet.create({
   viewAllText: {
     fontWeight: "700",
     fontSize: 13,
-    color: "#A9782E", // brass
+    color: "#2563EB",
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(20, 24, 42, 0.4)",
+    backgroundColor: "rgba(15, 23, 42, 0.5)",
   },
   dropdownMenu: {
     position: "absolute",
     top: 75,
     right: 20,
-    width: 200,
+    width: 220,
     padding: 10,
   },
   dropdownHeader: {
@@ -866,17 +979,17 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: "700",
     letterSpacing: 0.8,
-    color: "#8A8776",
+    color: "#64748B",
   },
   dropdownHeaderVal: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#14182A",
+    color: "#0F172A",
     marginTop: 2,
   },
   dropdownDivider: {
     height: 1,
-    backgroundColor: "#E6E3DC",
+    backgroundColor: "#F1F5F9",
     marginVertical: 6,
   },
   dropdownOption: {
@@ -884,17 +997,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 10,
   },
   dropdownOptionText: {
     fontWeight: "700",
     fontSize: 13,
-    color: "#14182A",
+    color: "#0F172A",
   },
   dropdownOptionRose: {
     marginTop: 2,
   },
   textRose: {
-    color: "#A8483F",
+    color: "#DC2626",
   },
 });

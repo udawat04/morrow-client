@@ -461,23 +461,34 @@ export default function MembersListScreen() {
 
                   {/* Details Block */}
                   <View className="flex-row justify-between items-center bg-bone rounded-[12px] p-3 my-4 border border-line">
-                    <Text className="font-inter font-semibold text-[10.5px] text-ink-soft">
-                      {isCheckedOut ? (
-                        `🚪 Out: ${safeMember.checkedOutAt ? new Date(safeMember.checkedOutAt).toLocaleDateString() : "—"}`
-                      ) : (
-                        `📅 In: ${safeMember.joiningDate ? new Date(safeMember.joiningDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : "—"}`
-                      )}
-                    </Text>
+                    <View className="flex-row items-center gap-1">
+                      <Ionicons
+                        name={isCheckedOut ? "log-out-outline" : "calendar-outline"}
+                        size={12}
+                        color="#64748B"
+                      />
+                      <Text className="font-inter font-semibold text-[10.5px] text-ink-soft">
+                        {isCheckedOut
+                          ? `Out: ${safeMember.checkedOutAt ? new Date(safeMember.checkedOutAt).toLocaleDateString() : "—"}`
+                          : `In: ${safeMember.joiningDate ? new Date(safeMember.joiningDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : "—"}`}
+                      </Text>
+                    </View>
 
                     {safeMember.phone ? (
-                      <Text className="font-inter font-semibold text-[10.5px] text-ink-soft">
-                        📞 {safeMember.phone}
-                      </Text>
+                      <View className="flex-row items-center gap-1">
+                        <Ionicons name="call-outline" size={12} color="#64748B" />
+                        <Text className="font-inter font-semibold text-[10.5px] text-ink-soft">
+                          {safeMember.phone}
+                        </Text>
+                      </View>
                     ) : null}
 
-                    <Text className="font-inter font-semibold text-[10.5px] text-ink-soft uppercase tracking-wider">
-                      💼 {occupationStr === "JOB" ? "Job" : occupationStr === "COLLEGE" ? "College" : "Other"}
-                    </Text>
+                    <View className="flex-row items-center gap-1">
+                      <Ionicons name="briefcase-outline" size={12} color="#64748B" />
+                      <Text className="font-inter font-semibold text-[10.5px] text-ink-soft uppercase tracking-wider">
+                        {occupationStr === "JOB" ? "Job" : occupationStr === "COLLEGE" ? "College" : "Other"}
+                      </Text>
+                    </View>
                   </View>
 
                   {/* Divider */}

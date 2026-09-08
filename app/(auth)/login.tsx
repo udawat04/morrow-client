@@ -42,60 +42,71 @@ export default function LoginScreen() {
       style={{ flex: 1 }}
     >
       <ScrollView
-        className="flex-1 bg-parchment px-6"
+        className="flex-1 bg-app-bg px-6"
         contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View className="py-8">
-          <View className="mb-9 items-center">
+          <View className="mb-8 items-center">
             <Image
               source={logoSource}
-              className="h-28 w-64 mb-4"
+              className="h-24 w-56 mb-3"
               resizeMode="contain"
             />
-            <Text className="font-fraunces text-4xl text-ink">Morrow</Text>
-            <Text className="font-inter text-base text-slate mt-2 text-center">Run today , Build tomorrow</Text>
+            <Text className="font-fraunces text-3xl font-bold text-text-heading">Morrow</Text>
+            <Text className="font-inter text-sm text-text-secondary mt-1 text-center">
+              Property & Multi-PG Management Platform
+            </Text>
           </View>
 
-          <Field
-            control={control}
-            name="email"
-            label="Email"
-            placeholder="owner@example.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            error={errors.email?.message}
-            returnKeyType="next"
-            onSubmitEditing={() => passwordInputRef.current?.focus()}
-          />
-          
-          <Field
-            inputRef={passwordInputRef}
-            control={control}
-            name="password"
-            label="Password"
-            placeholder="Enter your password"
-            secureTextEntry={!isPasswordVisible}
-            error={errors.password?.message}
-            returnKeyType="done"
-            onSubmitEditing={submit}
-            showPasswordToggle={true}
-            isPasswordVisible={isPasswordVisible}
-            onTogglePasswordVisibility={() => setIsPasswordVisible(!isPasswordVisible)}
-          />
+          <View className="bg-white rounded-3xl p-6 border border-card-border shadow-xs">
+            <Field
+              control={control}
+              name="email"
+              label="Email Address"
+              placeholder="owner@example.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              error={errors.email?.message}
+              returnKeyType="next"
+              onSubmitEditing={() => passwordInputRef.current?.focus()}
+            />
+            
+            <Field
+              inputRef={passwordInputRef}
+              control={control}
+              name="password"
+              label="Password"
+              placeholder="Enter your password"
+              secureTextEntry={!isPasswordVisible}
+              error={errors.password?.message}
+              returnKeyType="done"
+              onSubmitEditing={submit}
+              showPasswordToggle={true}
+              isPasswordVisible={isPasswordVisible}
+              onTogglePasswordVisibility={() => setIsPasswordVisible(!isPasswordVisible)}
+            />
 
-          {serverError ? <View className="mb-4 rounded-xl bg-rust/10 px-4 py-3"><Text className="font-inter text-rust">{serverError}</Text></View> : null}
+            {serverError ? (
+              <View className="mb-4 rounded-xl bg-rose-soft border border-rose/20 px-4 py-3 flex-row items-center gap-2">
+                <Ionicons name="alert-circle-outline" size={18} color="#DC2626" />
+                <Text className="font-inter text-xs text-rose flex-1">{serverError}</Text>
+              </View>
+            ) : null}
 
-          <AppButton title="Sign In" onPress={submit} loading={isSubmitting} />
+            <AppButton title="Sign In" onPress={submit} variant="blue" loading={isSubmitting} />
 
-          <Pressable className="mt-5 items-center" onPress={() => router.push("/forgot-password")}>
-            <Text className="font-inter font-semibold text-gold">Forgot password?</Text>
-          </Pressable>
+            <Pressable className="mt-4 items-center" onPress={() => router.push("/forgot-password")}>
+              <Text className="font-inter font-semibold text-xs text-brand-blue">Forgot password?</Text>
+            </Pressable>
+          </View>
 
-          <View className="flex-row justify-center mt-6">
-            <Text className="font-inter text-slate">New PG owner? </Text>
-            <Pressable onPress={() => router.push("/signup")}><Text className="font-inter font-semibold text-gold">Create PG</Text></Pressable>
+          <View className="flex-row justify-center mt-6 items-center">
+            <Text className="font-inter text-xs text-text-secondary">New PG owner? </Text>
+            <Pressable onPress={() => router.push("/signup")}>
+              <Text className="font-inter font-semibold text-xs text-brand-blue">Create PG Account</Text>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
@@ -121,7 +132,7 @@ function Field({
 }: any) {
   return (
     <View className="mb-4">
-      <Text className="font-inter font-semibold text-ink mb-2">{label}</Text>
+      <Text className="font-inter font-semibold text-xs text-text-heading mb-2">{label}</Text>
       <Controller
         control={control}
         name={name}
@@ -133,34 +144,34 @@ function Field({
               onChangeText={onChange}
               onBlur={onBlur}
               placeholder={placeholder}
-              placeholderTextColor="#5B6478"
+              placeholderTextColor="#94A3B8"
               secureTextEntry={secureTextEntry}
               keyboardType={keyboardType}
               autoCapitalize={autoCapitalize}
               autoCorrect={false}
               returnKeyType={returnKeyType}
               onSubmitEditing={onSubmitEditing}
-              className={`h-14 rounded-2xl border ${
-                error ? "border-rust" : "border-slate/30"
-              } bg-white pl-4 ${showPasswordToggle ? "pr-12" : "pr-4"} font-inter text-ink`}
+              className={`h-12 rounded-xl border ${
+                error ? "border-rose" : "border-card-border"
+              } bg-white pl-3.5 ${showPasswordToggle ? "pr-11" : "pr-3.5"} font-inter text-sm text-text-heading`}
             />
             {showPasswordToggle && (
               <Pressable
                 onPress={onTogglePasswordVisibility}
-                className="absolute right-4 p-1 active:opacity-70"
+                className="absolute right-3.5 p-1 active:opacity-70"
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
                 <Ionicons
                   name={isPasswordVisible ? "eye-off-outline" : "eye-outline"}
-                  size={20}
-                  color="#5B6478"
+                  size={18}
+                  color="#64748B"
                 />
               </Pressable>
             )}
           </View>
         )}
       />
-      {error ? <Text className="font-inter text-xs text-rust mt-1">{error}</Text> : null}
+      {error ? <Text className="font-inter text-xs text-rose mt-1">{error}</Text> : null}
     </View>
   );
 }

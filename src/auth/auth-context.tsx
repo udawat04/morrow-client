@@ -63,7 +63,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const me = await getMe();
       const mapped = mapMe(me);
       setUser(mapped);
-      if (mapped.tenantId && !selectedPgId) {
+      if (mapped.role !== "ORGANIZATION_OWNER" && mapped.tenantId && !selectedPgId) {
         switchPg(mapped.tenantId, me.tenant?.name ?? null);
       }
     } catch {
@@ -93,7 +93,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
       const mapped = mapMe(meData);
       setUser(mapped);
-      if (mapped.tenantId) {
+      if (mapped.role !== "ORGANIZATION_OWNER" && mapped.tenantId) {
         switchPg(mapped.tenantId, meData.tenant?.name ?? null);
       }
     } catch {
@@ -110,7 +110,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const response = await loginApi(credentials);
     await saveTokens(response.accessToken, response.refreshToken);
     setUser(response.user);
-    if (response.user.tenantId) {
+    if (response.user.role === "ORGANIZATION_OWNER") {
+      switchPg(null, null);
+    } else if (response.user.tenantId) {
       switchPg(response.user.tenantId);
     }
   }, [switchPg]);

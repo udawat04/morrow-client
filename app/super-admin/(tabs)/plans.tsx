@@ -185,9 +185,16 @@ export default function SuperAdminPlansScreen() {
                         <Text className="font-mono text-[10px] text-slate">{plan.code}</Text>
                       </View>
                     </View>
-                    <Text className="font-inter text-xs text-slate mt-0.5">
-                      {plan.type === "ORGANIZATION" ? "🏢 Organization Plan" : "🏠 Single PG Plan"}
-                    </Text>
+                    <View className="flex-row items-center gap-1 mt-0.5">
+                      <Ionicons
+                        name={plan.type === "ORGANIZATION" ? "business-outline" : "home-outline"}
+                        size={12}
+                        color="#64748B"
+                      />
+                      <Text className="font-inter text-xs text-slate">
+                        {plan.type === "ORGANIZATION" ? "Organization Plan" : "Single PG Plan"}
+                      </Text>
+                    </View>
                   </View>
 
                   <View className="items-end">

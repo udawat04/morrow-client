@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router, useLocalSearchParams } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
-import { Text, TextInput, View, Pressable } from "react-native";
+import { Text, TextInput, View, Pressable, KeyboardAvoidingView, ScrollView, Platform } from "react-native";
 import { useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { resetPassword } from "../../src/api/auth.api";
 import { resetPasswordSchema } from "../../src/schemas/auth.schemas";
@@ -28,18 +29,115 @@ export default function ResetPasswordScreen() {
   });
 
   return (
-    <View className="flex-1 bg-parchment px-6 justify-center">
-      <Pressable onPress={() => router.back()} className="mb-7"><Text className="font-inter text-slate">← Back</Text></Pressable>
-      <Text className="font-fraunces text-4xl text-ink">Reset password</Text>
-      <Text className="font-inter text-slate mt-2 mb-7">Choose a new password for your PG owner account.</Text>
-      <Controller control={control} name="token" render={({ field: { value, onChange } }) => <TextInput value={value} onChangeText={onChange} placeholder="Reset token" placeholderTextColor="#5B6478" autoCapitalize="none" className="h-14 rounded-2xl border border-slate/30 bg-white px-4 font-inter text-ink mb-3" />} />
-      <Controller control={control} name="newPassword" render={({ field: { value, onChange } }) => <TextInput value={value} onChangeText={onChange} placeholder="New password" placeholderTextColor="#5B6478" secureTextEntry className="h-14 rounded-2xl border border-slate/30 bg-white px-4 font-inter text-ink mb-3" />} />
-      <Controller control={control} name="confirmPassword" render={({ field: { value, onChange } }) => <TextInput value={value} onChangeText={onChange} placeholder="Confirm new password" placeholderTextColor="#5B6478" secureTextEntry className="h-14 rounded-2xl border border-slate/30 bg-white px-4 font-inter text-ink mb-4" />} />
-      {Object.values(errors).map((error, index) => <Text key={index} className="font-inter text-xs text-rust mb-1">{String(error?.message ?? "")}</Text>)}
-      {serverError ? <Text className="font-inter text-rust mb-4">{serverError}</Text> : null}
-      {success ? <View className="bg-ledger/10 rounded-2xl p-4 mb-5"><Text className="font-inter text-ledger">Password reset successful. You can sign in now.</Text></View> : null}
-      <AppButton title="Reset password" onPress={submit} loading={isSubmitting} />
-      {success ? <Pressable onPress={() => router.replace("/login")} className="mt-5 items-center"><Text className="font-inter font-semibold text-gold">Go to sign in</Text></Pressable> : null}
-    </View>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ flex: 1 }}
+    >
+      <ScrollView
+        className="flex-1 bg-app-bg px-6"
+        contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="py-8">
+          <Pressable
+            onPress={() => router.back()}
+            className="flex-row items-center gap-1.5 mb-6 self-start p-1"
+          >
+            <Ionicons name="arrow-back" size={18} color="#64748B" />
+            <Text className="font-inter font-medium text-sm text-text-secondary">Back</Text>
+          </Pressable>
+
+          <View className="bg-white rounded-3xl p-6 border border-card-border shadow-xs">
+            <Text className="font-fraunces text-2xl font-bold text-text-heading">Reset Password</Text>
+            <Text className="font-inter text-xs text-text-secondary mt-1.5 mb-6">
+              Choose a new password for your PG management account.
+            </Text>
+
+            <Text className="font-inter font-semibold text-xs text-text-heading mb-2">Reset Token</Text>
+            <Controller
+              control={control}
+              name="token"
+              render={({ field: { value, onChange } }) => (
+                <TextInput
+                  value={value}
+                  onChangeText={onChange}
+                  placeholder="Enter reset token from email"
+                  placeholderTextColor="#94A3B8"
+                  autoCapitalize="none"
+                  className="h-12 rounded-xl border border-card-border bg-white px-3.5 font-inter text-sm text-text-heading mb-3"
+                />
+              )}
+            />
+
+            <Text className="font-inter font-semibold text-xs text-text-heading mb-2">New Password</Text>
+            <Controller
+              control={control}
+              name="newPassword"
+              render={({ field: { value, onChange } }) => (
+                <TextInput
+                  value={value}
+                  onChangeText={onChange}
+                  placeholder="Enter new password"
+                  placeholderTextColor="#94A3B8"
+                  secureTextEntry
+                  className="h-12 rounded-xl border border-card-border bg-white px-3.5 font-inter text-sm text-text-heading mb-3"
+                />
+              )}
+            />
+
+            <Text className="font-inter font-semibold text-xs text-text-heading mb-2">Confirm New Password</Text>
+            <Controller
+              control={control}
+              name="confirmPassword"
+              render={({ field: { value, onChange } }) => (
+                <TextInput
+                  value={value}
+                  onChangeText={onChange}
+                  placeholder="Re-enter new password"
+                  placeholderTextColor="#94A3B8"
+                  secureTextEntry
+                  className="h-12 rounded-xl border border-card-border bg-white px-3.5 font-inter text-sm text-text-heading mb-4"
+                />
+              )}
+            />
+
+            {Object.values(errors).map((error, index) => (
+              <Text key={index} className="font-inter text-xs text-rose mb-1">
+                {String(error?.message ?? "")}
+              </Text>
+            ))}
+
+            {serverError ? (
+              <View className="mb-4 rounded-xl bg-rose-soft border border-rose/20 px-4 py-3 flex-row items-center gap-2">
+                <Ionicons name="alert-circle-outline" size={18} color="#DC2626" />
+                <Text className="font-inter text-xs text-rose flex-1">{serverError}</Text>
+              </View>
+            ) : null}
+
+            {success ? (
+              <View className="bg-emerald-soft border border-emerald-accent/20 rounded-xl p-3.5 mb-5 flex-row items-center gap-2.5">
+                <Ionicons name="checkmark-circle" size={18} color="#059669" />
+                <Text className="font-inter text-xs text-emerald-accent font-medium flex-1">
+                  Password reset successful. You can sign in now with your new credentials.
+                </Text>
+              </View>
+            ) : null}
+
+            <AppButton title="Reset Password" onPress={submit} variant="blue" loading={isSubmitting} />
+
+            {success ? (
+              <Pressable
+                onPress={() => router.replace("/login")}
+                className="mt-4 items-center flex-row justify-center gap-1"
+              >
+                <Text className="font-inter font-semibold text-xs text-brand-blue">Proceed to Sign In</Text>
+                <Ionicons name="arrow-forward" size={14} color="#2563EB" />
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

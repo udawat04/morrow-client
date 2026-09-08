@@ -6,18 +6,19 @@ export default function OrganizationTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#1B2A4C",
-        tabBarInactiveTintColor: "#5B6478",
+        tabBarActiveTintColor: "#2563EB",
+        tabBarInactiveTintColor: "#64748B",
         tabBarStyle: {
-          backgroundColor: "#FAF7F1",
-          borderTopColor: "rgba(91, 100, 120, 0.12)",
-          height: 72,
+          backgroundColor: "#FFFFFF",
+          borderTopColor: "#E2E8F0",
+          borderTopWidth: 1,
+          height: 68,
           paddingTop: 8,
-          paddingBottom: 10,
+          paddingBottom: 8,
         },
         tabBarLabelStyle: {
           fontFamily: "Inter",
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: "600",
         },
       }}
