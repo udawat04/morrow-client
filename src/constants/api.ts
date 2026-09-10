@@ -2,6 +2,7 @@ export const API = {
   HEALTH: "/health",
 
   AUTH: {
+    REGISTER_OTP: "/api/auth/register-otp/send",
     SIGNUP: "/api/auth/signup",
     SIGNUP_ORGANIZATION: "/api/auth/signup-organization",
     LOGIN: "/api/auth/login",

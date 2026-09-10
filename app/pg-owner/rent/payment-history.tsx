@@ -4,6 +4,7 @@ import { useState, useMemo, useCallback } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useCurrentRents, useAllPayments } from "../../../src/hooks/use-rents";
 import { LoadingState, ErrorState, EmptyState } from "../../../src/components/common/ScreenState";
+import { formatDateDDMMYYYY, formatPeriodDDMMYYYY } from "../../../src/utils/date";
 
 export default function RentPaymentHistoryScreen() {
   const { rentId } = useLocalSearchParams<{ rentId?: string }>();
@@ -90,7 +91,7 @@ export default function RentPaymentHistoryScreen() {
             {memberName}{"'s"} Payments
           </Text>
           <Text className="font-inter text-slate text-xs mt-1">
-            Period: {new Date(rent.billingPeriodStart).toLocaleDateString()} - {new Date(rent.billingPeriodEnd).toLocaleDateString()}
+            Period: {formatPeriodDDMMYYYY(rent.billingPeriodStart, rent.billingPeriodEnd)}
           </Text>
         </View>
 
@@ -106,7 +107,7 @@ export default function RentPaymentHistoryScreen() {
                 </View>
               </View>
               <Text className="font-inter text-slate text-xs mt-2.5">
-                Paid on {new Date(p.paymentDate).toLocaleDateString()} at {new Date(p.paymentDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                Paid on {formatDateDDMMYYYY(p.paymentDate)} at {new Date(p.paymentDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </Text>
               {p.note ? (
                 <View className="bg-slate-50 border border-slate/10 rounded-xl p-3 mt-3">
@@ -194,7 +195,7 @@ export default function RentPaymentHistoryScreen() {
                               {memberName}
                             </Text>
                             <Text className="font-inter text-slate text-[10.5px] mt-0.5">
-                              {new Date(p.paymentDate).toLocaleDateString()} at {new Date(p.paymentDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · via {p.paymentMethod}
+                              {formatDateDDMMYYYY(p.paymentDate)} at {new Date(p.paymentDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · via {p.paymentMethod}
                             </Text>
                             {p.note ? (
                               <Text className="font-inter text-slate text-xs italic mt-1" numberOfLines={2}>

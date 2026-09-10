@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LoadingState, ErrorState } from "../../../../src/components/common/ScreenState";
 import { useMember } from "../../../../src/hooks/use-members";
 import { useMemberRent } from "../../../../src/hooks/use-rents";
+import { formatDateDDMMYYYY, formatPeriodDDMMYYYY } from "../../../../src/utils/date";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -119,7 +120,7 @@ export default function RentHistoryScreen() {
                     {new Date(rent.billingPeriodStart).toLocaleDateString(undefined, { month: "short", year: "numeric" })}
                   </Text>
                   <Text className="font-inter text-slate text-[10px] mt-0.5">
-                    {new Date(rent.billingPeriodStart).toLocaleDateString()} - {new Date(rent.billingPeriodEnd).toLocaleDateString()}
+                    {formatPeriodDDMMYYYY(rent.billingPeriodStart, rent.billingPeriodEnd)}
                   </Text>
                 </View>
                 <View className="flex-row items-center gap-2">
@@ -164,7 +165,7 @@ export default function RentHistoryScreen() {
                           </View>
                         </View>
                         <Text className="font-inter text-slate text-[10px]">
-                          Paid on {new Date(p.paymentDate).toLocaleDateString()} at {new Date(p.paymentDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          Paid on {formatDateDDMMYYYY(p.paymentDate)} at {new Date(p.paymentDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                         </Text>
                         {p.note ? (
                           <Text className="font-inter text-ink-soft text-xs mt-1.5 bg-white border border-line/60 rounded-lg p-2 italic">

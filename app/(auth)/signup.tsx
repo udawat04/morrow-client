@@ -13,9 +13,10 @@ import {
   View,
   KeyboardAvoidingView,
   Platform,
+  Modal,
 } from "react-native";
 import { useState, useRef } from "react";
-import { signup, signupOrganization } from "../../src/api/auth.api";
+import { sendRegistrationOtp, signup, signupOrganization } from "../../src/api/auth.api";
 import {
   signupSchema,
   signupOrganizationSchema,
@@ -29,6 +30,13 @@ export default function SignupScreen() {
   const [mode, setMode] = useState<"SINGLE_PG" | "ORGANIZATION">("SINGLE_PG");
   const [tenantPhoto, setTenantPhoto] = useState<LocalImage | undefined>();
   const [serverError, setServerError] = useState("");
+
+  // OTP Modal State
+  const [isOtpModalVisible, setIsOtpModalVisible] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpError, setOtpError] = useState("");
+  const [pendingValues, setPendingValues] = useState<SignupFormValues | SignupOrganizationFormValues | null>(null);
 
   const pgAddressRef = useRef<TextInput>(null);
   const ownerNameRef = useRef<TextInput>(null);
@@ -98,28 +106,68 @@ export default function SignupScreen() {
   const submitSingle = singlePgForm.handleSubmit(async (values: SignupFormValues) => {
     setServerError("");
     try {
-      await signup({ ...values, tenantPhoto });
-      Alert.alert("PG created", "Your PG owner account was created successfully.", [
-        { text: "Sign in", onPress: () => router.replace("/login") },
-      ]);
+      await sendRegistrationOtp(values.ownerEmail, values.ownerName);
+      setPendingValues(values);
+      setOtpCode("");
+      setOtpError("");
+      setIsOtpModalVisible(true);
     } catch (error) {
-      setServerError(getApiErrorMessage(error, "Unable to create the PG. Please try again."));
+      setServerError(getApiErrorMessage(error, "Unable to send verification code. Please try again."));
     }
   });
 
   const submitOrg = orgForm.handleSubmit(async (values: SignupOrganizationFormValues) => {
     setServerError("");
     try {
-      await signupOrganization({ ...values, tenantPhoto });
-      Alert.alert(
-        "Organization created",
-        "Your Organization and first PG property were created successfully.",
-        [{ text: "Sign in", onPress: () => router.replace("/login") }],
-      );
+      await sendRegistrationOtp(values.ownerEmail, values.ownerName);
+      setPendingValues(values);
+      setOtpCode("");
+      setOtpError("");
+      setIsOtpModalVisible(true);
     } catch (error) {
-      setServerError(getApiErrorMessage(error, "Unable to create organization. Please try again."));
+      setServerError(getApiErrorMessage(error, "Unable to send verification code. Please try again."));
     }
   });
+
+  async function handleConfirmOtp() {
+    if (otpCode.trim().length !== 6) {
+      setOtpError("Please enter the full 6-digit verification code.");
+      return;
+    }
+    setOtpLoading(true);
+    setOtpError("");
+    try {
+      if (mode === "SINGLE_PG") {
+        await signup({ ...(pendingValues as SignupFormValues), otp: otpCode.trim(), tenantPhoto });
+        setIsOtpModalVisible(false);
+        Alert.alert("PG created", "Your PG owner account was created successfully.", [
+          { text: "Sign in", onPress: () => router.replace("/login") },
+        ]);
+      } else {
+        await signupOrganization({ ...(pendingValues as SignupOrganizationFormValues), otp: otpCode.trim(), tenantPhoto });
+        setIsOtpModalVisible(false);
+        Alert.alert(
+          "Organization created",
+          "Your Organization and first PG property were created successfully.",
+          [{ text: "Sign in", onPress: () => router.replace("/login") }],
+        );
+      }
+    } catch (error) {
+      setOtpError(getApiErrorMessage(error, "Verification failed. Please check your code."));
+    } finally {
+      setOtpLoading(false);
+    }
+  }
+
+  async function handleResendOtp() {
+    if (!pendingValues) return;
+    try {
+      await sendRegistrationOtp(pendingValues.ownerEmail, pendingValues.ownerName);
+      Alert.alert("Code resent", `A new verification code has been sent to ${pendingValues.ownerEmail}`);
+    } catch (error) {
+      Alert.alert("Failed", getApiErrorMessage(error, "Failed to resend code."));
+    }
+  }
 
   const isSubmitting =
     mode === "SINGLE_PG"
@@ -439,6 +487,79 @@ export default function SignupScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      {/* OTP Verification Modal */}
+      <Modal
+        visible={isOtpModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsOtpModalVisible(false)}
+      >
+        <View className="flex-1 bg-black/60 items-center justify-center p-6">
+          <View className="bg-white w-full rounded-3xl p-6 shadow-xl">
+            <Text className="font-fraunces text-2xl text-ink text-center mb-2">
+              Verify Email
+            </Text>
+            <Text className="font-inter text-sm text-slate text-center mb-4">
+              Enter the 6-digit code sent to{"\n"}
+              <Text className="font-semibold text-ink">{pendingValues?.ownerEmail}</Text>
+            </Text>
+
+            {otpError ? (
+              <View className="bg-rust/10 p-3 rounded-xl mb-4">
+                <Text className="font-inter text-xs text-rust text-center">{otpError}</Text>
+              </View>
+            ) : null}
+
+            <TextInput
+              value={otpCode}
+              onChangeText={(text) => {
+                setOtpCode(text.replace(/\D/g, "").slice(0, 6));
+                setOtpError("");
+              }}
+              placeholder="000000"
+              placeholderTextColor="#5B6478"
+              keyboardType="number-pad"
+              maxLength={6}
+              className="h-14 bg-slate/10 rounded-2xl text-center font-inter text-2xl font-bold tracking-widest text-ink mb-6 border border-slate/20"
+            />
+
+            <Pressable
+              onPress={handleConfirmOtp}
+              disabled={otpLoading || otpCode.trim().length !== 6}
+              className={`h-14 rounded-2xl items-center justify-center mb-3 ${
+                otpLoading || otpCode.trim().length !== 6 ? "bg-ink/50" : "bg-ink"
+              }`}
+            >
+              {otpLoading ? (
+                <ActivityIndicator color="#F4EFEA" />
+              ) : (
+                <Text className="font-inter font-bold text-parchment text-base">
+                  Verify & Create Account
+                </Text>
+              )}
+            </Pressable>
+
+            <View className="flex-row items-center justify-between mt-2">
+              <Pressable
+                onPress={() => setIsOtpModalVisible(false)}
+                disabled={otpLoading}
+                className="py-2 px-3"
+              >
+                <Text className="font-inter text-xs text-slate">Change Email</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleResendOtp}
+                disabled={otpLoading}
+                className="py-2 px-3"
+              >
+                <Text className="font-inter text-xs font-semibold text-gold">Resend Code</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }

@@ -124,7 +124,7 @@ export default function OrganizationDashboardScreen() {
       {/* Rent Financial Overview Banner */}
       <View className="bg-white rounded-3xl p-5 border border-card-border mb-6 shadow-xs">
         <View className="flex-row items-center justify-between mb-4">
-          <Text className="font-fraunces text-xl font-bold text-text-heading">Rent Collection (This Month)</Text>
+          <Text className="font-fraunces text-lg font-bold text-text-heading">Rent Collection (This Month)</Text>
           <View className="bg-emerald-soft px-2.5 py-1 rounded-full border border-emerald-accent/20">
             <Text className="font-inter font-bold text-xs text-emerald-accent">{o?.collectionRate ?? 0}% Rate</Text>
           </View>
@@ -167,7 +167,7 @@ export default function OrganizationDashboardScreen() {
         <View className="flex-row items-center justify-between mb-4">
           <Text className="font-fraunces text-2xl font-bold text-text-heading">Property Breakdown</Text>
           <Pressable onPress={() => router.push("/organization/pgs" as any)} className="flex-row items-center gap-1">
-            <Text className="font-inter font-semibold text-xs text-brand-blue">Manage All</Text>
+            <Text className="font-inter font-semibold text-xs  text-brand-blue">Manage All</Text>
             <Ionicons name="arrow-forward" size={12} color="#2563EB" />
           </Pressable>
         </View>
@@ -178,7 +178,7 @@ export default function OrganizationDashboardScreen() {
               <View key={pg.id} className="bg-white rounded-3xl p-5 border border-card-border shadow-xs">
                 <View className="flex-row items-start justify-between mb-3">
                   <View className="flex-1 pr-3">
-                    <Text className="font-inter font-bold text-lg text-text-heading">{pg.name}</Text>
+                    <Text className="font-inter font-bold text-lg capitalize text-text-heading">{pg.name}</Text>
                     <Text className="font-inter text-xs text-text-secondary mt-0.5" numberOfLines={1}>
                       {pg.address}
                     </Text>
@@ -251,17 +251,40 @@ export default function OrganizationDashboardScreen() {
       {usage ? (
         <View className="bg-white rounded-3xl p-5 border border-card-border mb-6 shadow-xs">
           <View className="flex-row items-center justify-between mb-4">
-            <Text className="font-fraunces text-xl font-bold text-text-heading">Plan Limits & Usage</Text>
+            <View>
+              <Text className="font-fraunces text-xl font-bold text-text-heading">Plan Limits & Usage</Text>
+              {usage.planName ? (
+                <Text className="font-inter text-xs text-brand-blue font-semibold mt-0.5">
+                  {usage.planName}
+                </Text>
+              ) : null}
+            </View>
             <Pressable onPress={() => router.push("/organization/subscription" as any)} className="flex-row items-center gap-1">
               <Text className="font-inter font-semibold text-xs text-brand-blue">Details</Text>
               <Ionicons name="arrow-forward" size={12} color="#2563EB" />
             </Pressable>
           </View>
 
-          <UsageRow label="Properties (PGs)" current={usage.currentPgs} max={usage.maxPgs} />
-          <UsageRow label="Total Members" current={usage.currentMembers} max={usage.maxMembers} />
-          <UsageRow label="Total Rooms" current={usage.currentRooms} max={usage.maxRooms} />
-          <UsageRow label="PG Managers" current={usage.currentManagers} max={usage.maxManagers} />
+          <UsageRow
+            label="Properties (PGs)"
+            current={usage.currentPgs ?? usage.limits?.pgs?.used ?? o?.totalPgs ?? 0}
+            max={usage.maxPgs ?? usage.limits?.pgs?.max ?? 3}
+          />
+          <UsageRow
+            label="Total Members"
+            current={usage.currentMembers ?? usage.limits?.members?.used ?? o?.activeMembers ?? 0}
+            max={usage.maxMembers ?? usage.limits?.members?.max ?? 100}
+          />
+          <UsageRow
+            label="Total Rooms"
+            current={usage.currentRooms ?? usage.limits?.rooms?.used ?? o?.totalRooms ?? 0}
+            max={usage.maxRooms ?? usage.limits?.rooms?.max ?? 50}
+          />
+          <UsageRow
+            label="PG Managers"
+            current={usage.currentManagers ?? usage.limits?.managers?.used ?? 0}
+            max={usage.maxManagers ?? usage.limits?.managers?.max ?? 5}
+          />
         </View>
       ) : null}
     </ScrollView>
@@ -300,14 +323,16 @@ function MetricCard({
   );
 }
 
-function UsageRow({ label, current, max }: { label: string; current: number; max: number }) {
-  const percentage = max > 0 ? Math.min(100, Math.round((current / max) * 100)) : 0;
+function UsageRow({ label, current, max }: { label: string; current?: number; max?: number }) {
+  const safeCurrent = Number(current) || 0;
+  const safeMax = Number(max) || 0;
+  const percentage = safeMax > 0 ? Math.min(100, Math.round((safeCurrent / safeMax) * 100)) : 0;
   return (
     <View className="mb-3">
       <View className="flex-row justify-between mb-1">
         <Text className="font-inter text-xs text-text-secondary">{label}</Text>
         <Text className="font-inter font-bold text-xs text-text-heading">
-          {current} / {max}
+          {safeCurrent} / {safeMax}
         </Text>
       </View>
       <View className="h-2 rounded-full bg-slate/10 overflow-hidden">

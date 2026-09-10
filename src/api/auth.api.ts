@@ -18,6 +18,10 @@ export async function login(input: LoginRequest): Promise<LoginResponse> {
   return response.data.data;
 }
 
+export async function sendRegistrationOtp(email: string, name?: string): Promise<void> {
+  await apiClient.post(API.AUTH.REGISTER_OTP, { email, name });
+}
+
 export async function signup(input: SignupRequest): Promise<SignupResponse> {
   const formData = new FormData();
   formData.append("pgName", input.pgName);
@@ -32,6 +36,7 @@ export async function signup(input: SignupRequest): Promise<SignupResponse> {
   formData.append("password", input.password);
   formData.append("ownerLivesInPG", String(input.ownerLivesInPG));
   if (input.planCode) formData.append("planCode", input.planCode);
+  formData.append("otp", input.otp);
 
   if (input.tenantPhoto) {
     formData.append("tenantPhoto", {
@@ -65,6 +70,7 @@ export async function signupOrganization(
   formData.append("password", input.password);
   formData.append("ownerLivesInPG", String(input.ownerLivesInPG ?? false));
   if (input.planCode) formData.append("planCode", input.planCode);
+  formData.append("otp", input.otp);
 
   if (input.tenantPhoto) {
     formData.append("tenantPhoto", {

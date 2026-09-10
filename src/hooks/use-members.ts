@@ -1,24 +1,31 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { checkoutMember, createMember, getMember, getMemberHistory, getMembers, updateMember } from "../api/members.api";
 import type { MemberFormInput } from "../types/member.types";
+import { useAuth } from "../auth/auth-context";
 
 export const memberKeys = {
   all: ["members"] as const,
-  list: () => [...memberKeys.all, "list"] as const,
-  history: () => [...memberKeys.all, "history"] as const,
-  detail: (id: string) => [...memberKeys.all, "detail", id] as const,
+  list: (tenantId?: string | null) => [...memberKeys.all, "list", tenantId ?? "default"] as const,
+  history: (tenantId?: string | null) => [...memberKeys.all, "history", tenantId ?? "default"] as const,
+  detail: (id: string, tenantId?: string | null) => [...memberKeys.all, "detail", id, tenantId ?? "default"] as const,
 };
 
 export function useMembers() {
-  return useQuery({ queryKey: memberKeys.list(), queryFn: getMembers });
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: memberKeys.list(tenantId), queryFn: getMembers });
 }
 
 export function useMember(id: string) {
-  return useQuery({ queryKey: memberKeys.detail(id), queryFn: () => getMember(id), enabled: Boolean(id) });
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: memberKeys.detail(id, tenantId), queryFn: () => getMember(id), enabled: Boolean(id) });
 }
 
 export function useMemberHistory() {
-  return useQuery({ queryKey: memberKeys.history(), queryFn: getMemberHistory });
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: memberKeys.history(tenantId), queryFn: getMemberHistory });
 }
 
 export function useCreateMember() {

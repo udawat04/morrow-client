@@ -1,8 +1,9 @@
 import { router } from "expo-router";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -20,7 +21,17 @@ export default function RoomsScreen() {
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "available" | "full">("all");
+  const [refreshing, setRefreshing] = useState(false);
   const isNavigatingRef = useRef(false);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await query.refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [query]);
 
   const rooms = useMemo(() => query.data ?? [], [query.data]);
 
@@ -69,7 +80,17 @@ export default function RoomsScreen() {
 
   return (
     <View className="flex-1 bg-bone">
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#2563EB"]}
+            tintColor="#2563EB"
+          />
+        }
+      >
         {/* Header Row */}
         <View className="flex-row items-center justify-between mb-5 mt-4">
           <View className="flex-1 mr-4">

@@ -8,6 +8,7 @@ import { useMember, useUpdateMember } from "../../../../src/hooks/use-members";
 import { useMemberRent } from "../../../../src/hooks/use-rents";
 import { useRooms } from "../../../../src/hooks/use-rooms";
 import { useToast } from "../../../../src/components/ui/Toast";
+import { formatDateDDMMYYYY } from "../../../../src/utils/date";
 
 export default function MemberDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -289,7 +290,7 @@ export default function MemberDetailScreen() {
             
             <DetailRow label="Room Number" value={`Room ${displayRoom}`} icon="bed-outline" />
             <DetailRow label="Monthly Rent" value={`₹${m.rentAmount}`} icon="cash-outline" />
-            <DetailRow label="Joining Date" value={new Date(m.joiningDate).toLocaleDateString()} icon="calendar-outline" />
+            <DetailRow label="Joining Date" value={formatDateDDMMYYYY(m.joiningDate)} icon="calendar-outline" />
             <DetailRow label="Stay Commitment" value={m.stayType} icon="time-outline" />
             {m.stayType === "DAYS" && m.stayDays ? (
               <DetailRow label="Stay Days" value={`${m.stayDays} Days`} icon="hourglass-outline" />
@@ -448,7 +449,7 @@ export default function MemberDetailScreen() {
                 <Ionicons name="exit-outline" size={32} color="#A8483F" />
                 <Text className="font-fraunces font-bold text-ink-dark text-base mt-2">Checked Out</Text>
                 <Text className="font-inter text-ink-soft text-xs text-center mt-1">
-                  This member was checked out on {m.checkedOutAt ? new Date(m.checkedOutAt).toLocaleDateString() : "unknown date"}.
+                  This member was checked out on {m.checkedOutAt ? formatDateDDMMYYYY(m.checkedOutAt) : "unknown date"}.
                 </Text>
               </View>
             )}

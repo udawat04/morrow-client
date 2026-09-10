@@ -6,6 +6,7 @@ import {
   LoadingState,
 } from "../../../src/components/common/ScreenState";
 import { useCurrentRents, useMemberRent } from "../../../src/hooks/use-rents";
+import { formatDateDDMMYYYY, formatPeriodDDMMYYYY } from "../../../src/utils/date";
 
 export default function RentDetailScreen() {
   const { id, memberId } = useLocalSearchParams<{ id: string; memberId?: string }>();
@@ -62,7 +63,7 @@ export default function RentDetailScreen() {
           <Text className="font-fraunces text-lg text-ink-dark mb-4 border-b border-line/60 pb-2">Rent Details</Text>
           <Line
             label="Rent Cycle Period"
-            value={`${new Date(rent.billingPeriodStart).toLocaleDateString()} - ${new Date(rent.billingPeriodEnd).toLocaleDateString()}`}
+            value={formatPeriodDDMMYYYY(rent.billingPeriodStart, rent.billingPeriodEnd)}
           />
           <Line
             label="Total Rent Due"
@@ -120,7 +121,7 @@ export default function RentDetailScreen() {
                     <Text className="font-inter text-xs text-ink-soft">via {p.paymentMethod}</Text>
                   </View>
                   <Text className="font-inter text-[#8A8776] text-xs mt-1">
-                    Paid on {new Date(p.paymentDate).toLocaleDateString()} at {new Date(p.paymentDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    Paid on {formatDateDDMMYYYY(p.paymentDate)} at {new Date(p.paymentDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </Text>
                   {p.note ? (
                     <View className="bg-bone rounded-[8px] p-2 mt-2 border border-line/30">

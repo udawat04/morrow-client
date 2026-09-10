@@ -95,6 +95,8 @@ const config: ExpoConfig = {
 
   updates: {
     url: "https://u.expo.dev/a5fb779c-d112-4970-87f7-b97dc0b42d55",
+    checkAutomatically: "ON_LOAD",
+    fallbackToCacheTimeout: 5000,
   },
 };
 

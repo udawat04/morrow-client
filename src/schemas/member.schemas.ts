@@ -38,6 +38,19 @@ export const memberSchema = z
     monthStartDate: z.coerce.date(),
   })
   .superRefine((data, ctx) => {
+    if (data.joiningDate) {
+      const now = new Date();
+      const minJDate = new Date(now.getFullYear(), now.getMonth() - 6, 1);
+      const maxJDate = new Date(now.getFullYear(), now.getMonth() + 7, 0, 23, 59, 59, 999);
+      const jDate = new Date(data.joiningDate);
+      if (jDate < minJDate || jDate > maxJDate) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["joiningDate"],
+          message: "Joining date can only be selected within 6 months from current month",
+        });
+      }
+    }
     if (data.stayType === "DAYS" && !data.stayDays) {
       ctx.addIssue({
         code: "custom",

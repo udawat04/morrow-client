@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import { useState, useMemo } from "react";
-import { Pressable, ScrollView, Text, View, StyleSheet, Platform, TouchableOpacity } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, Text, View, StyleSheet, Platform, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTodayExpense, useExpenseCategories } from "../../../src/hooks/use-expenses";
 import { LoadingState, ErrorState } from "../../../src/components/common/ScreenState";
@@ -10,7 +10,17 @@ export default function ExpensesScreen() {
   const q = useTodayExpense();
   const categories = useExpenseCategories();
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+  const [refreshing, setRefreshing] = useState(false);
   const insets = useSafeAreaInsets();
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([q.refetch(), categories.refetch()]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [q, categories]);
 
   const categoriesList = useMemo(() => {
     const list = categories.data ?? [];
@@ -73,7 +83,17 @@ export default function ExpensesScreen() {
 
   return (
     <View className="flex-1 bg-bone">
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#2563EB"]}
+            tintColor="#2563EB"
+          />
+        }
+      >
         
         {/* Page Header */}
         <View className="mb-5 mt-4">

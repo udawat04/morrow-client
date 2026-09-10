@@ -1,17 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addRentPayment, createRentForMember, getCurrentRents, getMemberRent, refreshRentStatuses, getAllPayments } from "../api/rents.api";
 import type { AddRentPaymentInput } from "../types/rent.types";
+import { useAuth } from "../auth/auth-context";
 
 export const rentKeys = {
   all: ["rents"] as const,
-  list: () => [...rentKeys.all, "list"] as const,
-  member: (memberId: string) => [...rentKeys.all, "member", memberId] as const,
-  payments: () => [...rentKeys.all, "payments"] as const,
+  list: (tenantId?: string | null) => [...rentKeys.all, "list", tenantId ?? "default"] as const,
+  member: (memberId: string, tenantId?: string | null) => [...rentKeys.all, "member", memberId, tenantId ?? "default"] as const,
+  payments: (tenantId?: string | null) => [...rentKeys.all, "payments", tenantId ?? "default"] as const,
 };
 
-export function useCurrentRents() { return useQuery({ queryKey: rentKeys.list(), queryFn: getCurrentRents }); }
-export function useMemberRent(memberId: string) { return useQuery({ queryKey: rentKeys.member(memberId), queryFn: () => getMemberRent(memberId), enabled: Boolean(memberId) }); }
-export function useAllPayments() { return useQuery({ queryKey: rentKeys.payments(), queryFn: getAllPayments }); }
+export function useCurrentRents() {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: rentKeys.list(tenantId), queryFn: getCurrentRents });
+}
+
+export function useMemberRent(memberId: string) {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: rentKeys.member(memberId, tenantId), queryFn: () => getMemberRent(memberId), enabled: Boolean(memberId) });
+}
+
+export function useAllPayments() {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: rentKeys.payments(tenantId), queryFn: getAllPayments });
+}
 
 export function useCreateRent() {
   const qc = useQueryClient();

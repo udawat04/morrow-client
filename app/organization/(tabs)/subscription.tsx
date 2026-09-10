@@ -85,29 +85,29 @@ export default function OrganizationSubscriptionScreen() {
 
         <UsageCard
           label="Properties (PGs)"
-          current={usage?.currentPgs ?? 0}
-          max={usage?.maxPgs ?? 1}
+          current={usage?.currentPgs ?? usage?.limits?.pgs?.used ?? data?.overview?.totalPgs ?? 0}
+          max={usage?.maxPgs ?? usage?.limits?.pgs?.max ?? 3}
           icon="business-outline"
         />
 
         <UsageCard
           label="Total Members / Beds"
-          current={usage?.currentMembers ?? 0}
-          max={usage?.maxMembers ?? 100}
+          current={usage?.currentMembers ?? usage?.limits?.members?.used ?? data?.overview?.activeMembers ?? 0}
+          max={usage?.maxMembers ?? usage?.limits?.members?.max ?? 300}
           icon="people-outline"
         />
 
         <UsageCard
           label="Total Rooms"
-          current={usage?.currentRooms ?? 0}
-          max={usage?.maxRooms ?? 50}
+          current={usage?.currentRooms ?? usage?.limits?.rooms?.used ?? data?.overview?.totalRooms ?? 0}
+          max={usage?.maxRooms ?? usage?.limits?.rooms?.max ?? 150}
           icon="cube-outline"
         />
 
         <UsageCard
           label="PG Managers"
-          current={usage?.currentManagers ?? 0}
-          max={usage?.maxManagers ?? 5}
+          current={usage?.currentManagers ?? usage?.limits?.managers?.used ?? 0}
+          max={usage?.maxManagers ?? usage?.limits?.managers?.max ?? 5}
           icon="person-circle-outline"
         />
       </View>

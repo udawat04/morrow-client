@@ -2,6 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useState, useMemo, useRef, useCallback } from "react";
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -32,10 +33,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEffect } from "react";
 import { getApiErrorMessage } from "../../../src/utils/api-error";
 import { useToast } from "../../../src/components/ui/Toast";
+import { useAuth } from "../../../src/auth/auth-context";
 
 type StatusFilter = "ALL" | "PAID" | "PARTIAL" | "DUE";
 
 export default function RentScreen() {
+  const { selectedPgName } = useAuth();
   const q = useCurrentRents();
   const refresh = useRefreshRentStatuses();
   const addPaymentMutation = useAddRentPayment();
@@ -54,6 +57,20 @@ export default function RentScreen() {
   const [spinValue] = useState(() => new Animated.Value(0));
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [refreshCaption, setRefreshCaption] = useState("Last updated just now");
+  const [swipeRefreshing, setSwipeRefreshing] = useState(false);
+
+  const onSwipeRefresh = useCallback(async () => {
+    setSwipeRefreshing(true);
+    try {
+      await Promise.all([
+        q.refetch(),
+        refresh.mutateAsync().catch(() => {}),
+      ]);
+      setRefreshCaption("Last updated just now");
+    } finally {
+      setSwipeRefreshing(false);
+    }
+  }, [q, refresh]);
 
   // Group all rents by memberId
   const groupedRents = useMemo(() => {
@@ -144,8 +161,28 @@ export default function RentScreen() {
     const roomNumber = member.roomId && typeof member.roomId === "object" ? member.roomId.roomNumber : "";
     const roomText = roomNumber ? `Room ${roomNumber}` : "your room";
     const pendingAmount = Number(g.totalRemainingAmount || 0).toLocaleString("en-IN");
+    const pgTitle = selectedPgName || "our PG";
 
-    const message = `Hi ${memberName}, this is a friendly reminder that your outstanding rent of ₹${pendingAmount} for ${roomText} is pending. Please pay via UPI or Cash. Thank you!`;
+    const unpaidCycles = (g.cycles || [])
+      .filter((c: any) => c.status !== "PAID" && Number(c.remainingAmount || 0) > 0)
+      .sort((a: any, b: any) => new Date(a.billingPeriodStart).getTime() - new Date(b.billingPeriodStart).getTime());
+
+    let message = "";
+    if (unpaidCycles.length > 1) {
+      const breakdownLines = unpaidCycles
+        .map((c: any) => {
+          const cycleDate = c.billingPeriodStart ? new Date(c.billingPeriodStart) : new Date();
+          const mName = cycleDate.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+          const amt = Number(c.remainingAmount).toLocaleString("en-IN");
+          const status = c.status === "OVERDUE" ? "Overdue" : "Due";
+          return `• ${mName}: ₹${amt} (${status})`;
+        })
+        .join("\n");
+
+      message = `Hi ${memberName},\n\nThis is a friendly reminder from *${pgTitle}* regarding your pending rent for ${roomText}.\n\n📋 *Month-wise Due Breakdown:*\n${breakdownLines}\n\n💰 *Total Due: ₹${pendingAmount}*\n\nPlease settle your pending dues at your earliest convenience. If already paid, kindly share the payment receipt/screenshot.\n\nThank you,\n*${pgTitle} Management*`;
+    } else {
+      message = `Hi ${memberName},\n\nThis is a friendly reminder from *${pgTitle}* that your outstanding rent of *₹${pendingAmount}* for ${roomText} is pending. Please pay via UPI or Cash.\n\nThank you,\n*${pgTitle} Management*`;
+    }
 
     const url = `whatsapp://send?phone=${formattedPhone}&text=${encodeURIComponent(message)}`;
     Linking.canOpenURL(url).then((supported) => {
@@ -188,7 +225,17 @@ export default function RentScreen() {
 
   return (
     <View className="flex-1 bg-bone">
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={swipeRefreshing}
+            onRefresh={onSwipeRefresh}
+            colors={["#2563EB"]}
+            tintColor="#2563EB"
+          />
+        }
+      >
         {/* Title Top Bar */}
         <View className="mb-4 mt-4">
           <Text className="font-fraunces font-bold text-3xl text-ink-dark">Rent</Text>

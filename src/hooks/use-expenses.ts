@@ -1,21 +1,46 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createExpense, createExpenseCategory, createExpenseProduct, deactivateExpenseCategory, deleteExpense, getExpenseByDate, getExpenseCategories, getExpenseHistory, getExpenseProducts, getTodayExpense, quickAddExpenseProduct, updateExpense, updateExpenseCategory, updateExpenseProduct, requestEditExpense, approveEditExpense, rejectEditExpense } from "../api/expenses.api";
 import type { CreateExpenseInput, ExpensePaymentMethod } from "../types/expense.types";
+import { useAuth } from "../auth/auth-context";
 
 export const expenseKeys = {
   all: ["expenses"] as const,
-  today: () => [...expenseKeys.all, "today"] as const,
-  history: () => [...expenseKeys.all, "history"] as const,
-  date: (date: string) => [...expenseKeys.all, "date", date] as const,
-  categories: () => [...expenseKeys.all, "categories"] as const,
-  products: () => [...expenseKeys.all, "products"] as const,
+  today: (tenantId?: string | null) => [...expenseKeys.all, "today", tenantId ?? "default"] as const,
+  history: (tenantId?: string | null) => [...expenseKeys.all, "history", tenantId ?? "default"] as const,
+  date: (date: string, tenantId?: string | null) => [...expenseKeys.all, "date", date, tenantId ?? "default"] as const,
+  categories: (tenantId?: string | null) => [...expenseKeys.all, "categories", tenantId ?? "default"] as const,
+  products: (tenantId?: string | null) => [...expenseKeys.all, "products", tenantId ?? "default"] as const,
 };
 
-export function useTodayExpense() { return useQuery({ queryKey: expenseKeys.today(), queryFn: getTodayExpense }); }
-export function useExpenseByDate(date: string) { return useQuery({ queryKey: expenseKeys.date(date), queryFn: () => getExpenseByDate(date), enabled: Boolean(date) }); }
-export function useExpenseHistory() { return useQuery({ queryKey: expenseKeys.history(), queryFn: getExpenseHistory }); }
-export function useExpenseCategories() { return useQuery({ queryKey: expenseKeys.categories(), queryFn: getExpenseCategories }); }
-export function useExpenseProducts() { return useQuery({ queryKey: expenseKeys.products(), queryFn: getExpenseProducts }); }
+export function useTodayExpense() {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: expenseKeys.today(tenantId), queryFn: getTodayExpense });
+}
+
+export function useExpenseByDate(date: string) {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: expenseKeys.date(date, tenantId), queryFn: () => getExpenseByDate(date), enabled: Boolean(date) });
+}
+
+export function useExpenseHistory() {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: expenseKeys.history(tenantId), queryFn: getExpenseHistory });
+}
+
+export function useExpenseCategories() {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: expenseKeys.categories(tenantId), queryFn: getExpenseCategories });
+}
+
+export function useExpenseProducts() {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: expenseKeys.products(tenantId), queryFn: getExpenseProducts });
+}
 
 export function useCreateExpense() { const qc = useQueryClient(); return useMutation({ mutationFn: createExpense, onSuccess: () => { void qc.invalidateQueries({ queryKey: expenseKeys.all }); } }); }
 export function useUpdateExpense() { const qc = useQueryClient(); return useMutation({ mutationFn: ({ id, input }: { id: string; input: { items?: CreateExpenseInput["items"]; paymentMethod?: ExpensePaymentMethod; note?: string } }) => updateExpense(id, input), onSuccess: () => { void qc.invalidateQueries({ queryKey: expenseKeys.all }); } }); }

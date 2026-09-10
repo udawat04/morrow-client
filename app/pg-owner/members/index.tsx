@@ -1,10 +1,11 @@
 import { router, Stack } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Image,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -28,6 +29,20 @@ export default function MembersListScreen() {
   const historyQuery = useMemberHistory();
   const rentsQuery = useCurrentRents();
   const insets = useSafeAreaInsets();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        activeQuery.refetch(),
+        historyQuery.refetch(),
+        rentsQuery.refetch(),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [activeQuery, historyQuery, rentsQuery]);
 
   // Navigation & Tabs state
   const isNavigatingRef = useRef(false);
@@ -209,7 +224,17 @@ export default function MembersListScreen() {
 
   return (
     <View className="flex-1 bg-bone">
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#2563EB"]}
+            tintColor="#2563EB"
+          />
+        }
+      >
         {/* Page Header */}
         <View className="flex-row items-center justify-between mb-5 mt-4">
           <View className="flex-1 mr-4">

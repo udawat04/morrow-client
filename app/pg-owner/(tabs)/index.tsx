@@ -1,14 +1,16 @@
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Linking,
   Modal,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
   Image,
@@ -22,6 +24,31 @@ import { LoadingState } from "../../../src/components/common/ScreenState";
 import { useToast } from "../../../src/components/ui/Toast";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+interface DueMemberCycle {
+  _id: string;
+  billingPeriodStart: string;
+  billingPeriodEnd: string;
+  rentAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  status: string;
+  monthName: string;
+}
+
+interface DueMemberGroup {
+  memberId: string;
+  member: any;
+  displayName: string;
+  phone: string;
+  whatsappNumber: string;
+  photo?: string;
+  roomNumber: string;
+  totalRemainingAmount: number;
+  totalRentAmount: number;
+  hasOverdue: boolean;
+  cycles: DueMemberCycle[];
+}
+
 export default function PGOwnerDashboard() {
   const { user, logout, selectedPgName, switchPg } = useAuth();
   const members = useMembers();
@@ -31,7 +58,28 @@ export default function PGOwnerDashboard() {
   const insets = useSafeAreaInsets();
 
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const isNavigatingRef = useRef(false);
+
+  // WhatsApp Alert Modal state
+  const [whatsappModalMember, setWhatsappModalMember] = useState<DueMemberGroup | null>(null);
+  const [customMessage, setCustomMessage] = useState("");
+  const [selectedTemplate, setSelectedTemplate] = useState<"detailed" | "urgent" | "standard">("detailed");
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        members.refetch(),
+        rents.refetch(),
+        expense.refetch(),
+      ]);
+    } catch (err) {
+      console.error("Failed to refresh dashboard:", err);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [members, rents, expense]);
 
   if (members.isPending || rents.isPending || expense.isPending) {
     return <LoadingState label="Loading your dashboard…" />;
@@ -48,6 +96,71 @@ export default function PGOwnerDashboard() {
     .reduce((s, r) => s + r.remainingAmount, 0);
   const pendingCount = activeRents.filter((r) => r.status !== "PAID").length;
   const paidCount = activeRents.filter((r) => r.status === "PAID").length;
+
+  // Group overdue and pending rents by member so members with multiple unpaid months appear only once
+  const dueMemberGroups = useMemo(() => {
+    const groups: Record<string, DueMemberGroup> = {};
+
+    activeRents.forEach((r: any) => {
+      if (r.status === "PAID" || !r.remainingAmount || r.remainingAmount <= 0) return;
+
+      const memberObj = typeof r.memberId === "object" && r.memberId !== null ? (r.memberId as any) : null;
+      const mId = memberObj?._id || (typeof r.memberId === "string" ? r.memberId : null);
+      if (!mId) return;
+
+      if (!groups[mId]) {
+        const displayName = memberObj?.name || "Member";
+        const roomNo =
+          memberObj && typeof memberObj.roomId === "object" && memberObj.roomId !== null
+            ? memberObj.roomId.roomNumber
+            : memberObj?.room?.roomNumber || "—";
+
+        groups[mId] = {
+          memberId: mId,
+          member: memberObj,
+          displayName,
+          phone: memberObj?.phone || "",
+          whatsappNumber: memberObj?.whatsappNumber || memberObj?.phone || "",
+          photo: memberObj?.photo,
+          roomNumber: String(roomNo),
+          totalRemainingAmount: 0,
+          totalRentAmount: 0,
+          hasOverdue: false,
+          cycles: [],
+        };
+      }
+
+      const cycleDate = r.billingPeriodStart ? new Date(r.billingPeriodStart) : new Date();
+      const monthName = cycleDate.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+
+      groups[mId].cycles.push({
+        _id: r._id,
+        billingPeriodStart: r.billingPeriodStart,
+        billingPeriodEnd: r.billingPeriodEnd,
+        rentAmount: Number(r.rentAmount || 0),
+        paidAmount: Number(r.paidAmount || 0),
+        remainingAmount: Number(r.remainingAmount || 0),
+        status: r.status,
+        monthName,
+      });
+
+      groups[mId].totalRemainingAmount += Number(r.remainingAmount || 0);
+      groups[mId].totalRentAmount += Number(r.rentAmount || 0);
+      if (r.status === "OVERDUE") {
+        groups[mId].hasOverdue = true;
+      }
+    });
+
+    // Sort cycles chronologically (oldest first so breakdown reads naturally)
+    Object.values(groups).forEach((g) => {
+      g.cycles.sort(
+        (a, b) => new Date(a.billingPeriodStart).getTime() - new Date(b.billingPeriodStart).getTime()
+      );
+    });
+
+    // Sort members by total pending amount descending
+    return Object.values(groups).sort((a, b) => b.totalRemainingAmount - a.totalRemainingAmount);
+  }, [activeRents]);
 
   const todayStr = new Date().toLocaleDateString("en-US", {
     month: "short",
@@ -69,31 +182,69 @@ export default function PGOwnerDashboard() {
     }, 800);
   };
 
-  const sendWhatsAppReminder = (r: any) => {
-    const memberObj = typeof r.memberId === "object" && r.memberId !== null ? (r.memberId as any) : null;
-    const displayName = memberObj?.name || "Member";
-    const phone = memberObj?.whatsappNumber || memberObj?.phone || "";
+  const generateWhatsAppMessage = useCallback(
+    (group: DueMemberGroup, templateType: "detailed" | "urgent" | "standard" = "detailed") => {
+      const pgTitle = selectedPgName || "our PG";
+      const name = group.displayName;
+      const totalDue = Number(group.totalRemainingAmount).toLocaleString("en-IN");
 
+      // Month-wise breakdown lines
+      const breakdownLines = group.cycles
+        .map((c) => {
+          const statusLabel = c.status === "OVERDUE" ? "Overdue" : "Due";
+          const amt = Number(c.remainingAmount).toLocaleString("en-IN");
+          return `• ${c.monthName}: ₹${amt} (${statusLabel})`;
+        })
+        .join("\n");
+
+      if (templateType === "urgent") {
+        return `⚠️ *URGENT RENT OVERDUE ALERT*\n\nDear ${name},\n\nThis is an urgent reminder from *${pgTitle}*. You have overdue rent balance of *₹${totalDue}* for Room ${group.roomNumber}.\n\n📋 *Month-wise Due Breakdown:*\n${breakdownLines}\n\n💰 *Total Outstanding: ₹${totalDue}*\n\nPlease clear the overdue balance immediately to avoid late penalties. If you have already paid, kindly share the payment screenshot.\n\nThank you,\n*${pgTitle} Management*`;
+      }
+
+      if (templateType === "standard") {
+        return `Hi ${name},\n\nThis is a friendly reminder from *${pgTitle}* regarding your pending rent of *₹${totalDue}* for Room ${group.roomNumber}.\n\nPlease arrange for payment via UPI or Cash at your earliest convenience.\n\nThank you,\n*${pgTitle} Management*`;
+      }
+
+      // Default: Detailed Breakdown
+      return `Hi ${name},\n\nThis is a friendly reminder from *${pgTitle}* regarding your pending rent for Room ${group.roomNumber}.\n\n📋 *Month-wise Pending Breakdown:*\n${breakdownLines}\n\n💰 *Total Due: ₹${totalDue}*\n\nPlease settle the pending dues at your earliest convenience. If already paid, kindly share the screenshot.\n\nThank you,\n*${pgTitle} Management*`;
+    },
+    [selectedPgName]
+  );
+
+  const openWhatsAppModal = useCallback(
+    (group: DueMemberGroup) => {
+      setWhatsappModalMember(group);
+      setSelectedTemplate("detailed");
+      setCustomMessage(generateWhatsAppMessage(group, "detailed"));
+    },
+    [generateWhatsAppMessage]
+  );
+
+  const sendCustomWhatsAppMessage = useCallback(() => {
+    if (!whatsappModalMember) return;
+
+    const phone = whatsappModalMember.whatsappNumber || whatsappModalMember.phone || "";
     if (!phone) {
-      toast.show(`WhatsApp or phone number is not available for ${displayName}.`, "error");
+      toast.show(`WhatsApp or phone number is not available for ${whatsappModalMember.displayName}.`, "error");
       return;
     }
 
     let cleanPhone = phone.replace(/[^0-9]/g, "");
     if (cleanPhone.length === 10) {
-      cleanPhone = "91" + cleanPhone; // Default to India country code
+      cleanPhone = "91" + cleanPhone;
     }
 
-    const message = `Hi ${displayName}, this is a friendly reminder that your rent balance of ₹${r.remainingAmount} is pending. Please pay at your earliest convenience. Thank you!`;
-    const url = `whatsapp://send?phone=${cleanPhone}&text=${encodeURIComponent(message)}`;
-    const webUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+    const url = `whatsapp://send?phone=${cleanPhone}&text=${encodeURIComponent(customMessage)}`;
+    const webUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(customMessage)}`;
 
     Linking.openURL(url).catch(() => {
       Linking.openURL(webUrl).catch(() => {
         toast.show("Could not launch WhatsApp or web browser.", "error");
       });
     });
-  };
+
+    setWhatsappModalMember(null);
+  }, [whatsappModalMember, customMessage, toast]);
 
   // Avatar Initials & Background Colors matching details/rent screens
   const getInitials = (name: string) => {
@@ -115,7 +266,17 @@ export default function PGOwnerDashboard() {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 88 }]}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 88 }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#2563EB"]}
+            tintColor="#2563EB"
+          />
+        }
+      >
         {/* Organization Portfolio Banner (When viewed by Org Owner) */}
         {user?.role === "ORGANIZATION_OWNER" && (
           <View style={styles.orgContextBanner}>
@@ -289,16 +450,13 @@ export default function PGOwnerDashboard() {
           <View style={styles.listHeader}>
             <Text style={styles.sectionTitle}>Overdue & Pending</Text>
             <Text style={styles.listHeaderAction}>
-              {activeRents.filter((r) => r.status !== "PAID" && r.remainingAmount > 0).length} Due
+              {dueMemberGroups.length} Member{dueMemberGroups.length === 1 ? "" : "s"} Due
             </Text>
           </View>
 
           <View style={styles.listContainer}>
             {(() => {
-              const dueRents = activeRents.filter(
-                (r) => r.status !== "PAID" && r.remainingAmount > 0
-              );
-              if (dueRents.length === 0) {
+              if (dueMemberGroups.length === 0) {
                 return (
                   <View style={[styles.card, styles.emptyCard]}>
                     <Ionicons
@@ -312,37 +470,34 @@ export default function PGOwnerDashboard() {
                   </View>
                 );
               }
-              return dueRents.slice(0, 5).map((r) => {
-                const memberObj = typeof r.memberId === "object" && r.memberId !== null ? (r.memberId as any) : null;
-                const displayName = memberObj?.name || "Member";
-                const roomNo = memberObj && typeof memberObj.roomId === "object" && memberObj.roomId !== null
-                  ? memberObj.roomId.roomNumber
-                  : memberObj?.room?.roomNumber || "—";
-
+              return dueMemberGroups.slice(0, 5).map((g) => {
+                const displayName = g.displayName;
+                const roomNo = g.roomNumber;
                 const initials = getInitials(displayName);
                 const avatarBg = getAvatarBg(displayName);
 
-                const formattedDueDate = r.billingPeriodStart
-                  ? `Due ${formatShortDate(r.billingPeriodStart)}`
-                  : "";
-
-                const rentAmountVal = Number(r.rentAmount || 0);
-                const remainingAmountVal = Number(r.remainingAmount || 0);
+                const totalRentVal = Number(g.totalRentAmount || 0);
+                const totalRemainingVal = Number(g.totalRemainingAmount || 0);
+                const firstCycleId = g.cycles[0]?._id;
 
                 return (
                   <TouchableOpacity
                     delayPressIn={0}
-                    key={r._id}
-                    onPress={() => navigateSnappy(`/pg-owner/rent/${r._id}`)}
+                    key={g.memberId}
+                    onPress={() =>
+                      navigateSnappy(
+                        `/pg-owner/rent/payment?memberId=${g.memberId}${firstCycleId ? `&rentId=${firstCycleId}` : ""}`
+                      )
+                    }
                     activeOpacity={0.8}
                     style={styles.dueRentCard}
                   >
                     {/* Header Row */}
                     <View style={styles.dueHeaderRow}>
                       <View style={styles.dueHeaderLeft}>
-                        {memberObj?.photo ? (
+                        {g.photo ? (
                           <Image
-                            source={{ uri: memberObj.photo }}
+                            source={{ uri: g.photo }}
                             style={styles.dueAvatarImage}
                           />
                         ) : (
@@ -355,15 +510,48 @@ export default function PGOwnerDashboard() {
                             {displayName}
                           </Text>
                           <Text style={styles.dueRoomText}>
-                            Room {roomNo} {formattedDueDate ? `· ${formattedDueDate}` : ""}
+                            Room {roomNo} {g.cycles.length > 1 ? `· ${g.cycles.length} cycles due` : `· Due ${g.cycles[0]?.monthName || ""}`}
                           </Text>
                         </View>
                       </View>
 
-                      <View style={styles.dueBadge}>
-                        <Text style={styles.dueBadgeText}>DUE</Text>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                        {g.cycles.length > 1 && (
+                          <View style={styles.dueCyclesBadge}>
+                            <Text style={styles.dueCyclesBadgeText}>{g.cycles.length} MONTHS</Text>
+                          </View>
+                        )}
+                        <View style={g.hasOverdue ? styles.dueBadgeOverdue : styles.dueBadgePending}>
+                          <Text style={g.hasOverdue ? styles.dueBadgeOverdueText : styles.dueBadgePendingText}>
+                            {g.hasOverdue ? "OVERDUE" : "DUE"}
+                          </Text>
+                        </View>
                       </View>
                     </View>
+
+                    {/* Month wise chips if multiple cycles */}
+                    {g.cycles.length > 1 && (
+                      <View style={styles.dueMonthChipsRow}>
+                        {g.cycles.map((c) => (
+                          <View
+                            key={c._id}
+                            style={[
+                              styles.dueMonthChip,
+                              c.status === "OVERDUE" ? styles.dueMonthChipOverdue : styles.dueMonthChipPending,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.dueMonthChipText,
+                                c.status === "OVERDUE" ? styles.dueMonthChipTextOverdue : styles.dueMonthChipTextPending,
+                              ]}
+                            >
+                              {c.monthName.split(" ")[0]}: ₹{c.remainingAmount.toLocaleString("en-IN")}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
 
                     {/* Divider Line */}
                     <View style={styles.dueDivider} />
@@ -371,19 +559,23 @@ export default function PGOwnerDashboard() {
                     {/* Rent Summary Info */}
                     <View style={styles.dueInfoRow}>
                       <View>
-                        <Text style={styles.dueInfoLabel}>Rent Amount</Text>
-                        <Text style={styles.dueInfoVal}>₹{rentAmountVal.toLocaleString("en-IN")}</Text>
+                        <Text style={styles.dueInfoLabel}>Total Rent</Text>
+                        <Text style={styles.dueInfoVal}>₹{totalRentVal.toLocaleString("en-IN")}</Text>
                       </View>
                       <View style={{ alignItems: "flex-end" }}>
-                        <Text style={styles.dueInfoLabel}>Pending</Text>
-                        <Text style={[styles.dueInfoVal, { color: "#DC2626" }]}>₹{remainingAmountVal.toLocaleString("en-IN")}</Text>
+                        <Text style={styles.dueInfoLabel}>Total Pending</Text>
+                        <Text style={[styles.dueInfoVal, { color: "#DC2626" }]}>₹{totalRemainingVal.toLocaleString("en-IN")}</Text>
                       </View>
                     </View>
 
                     {/* Action buttons row */}
                     <View style={styles.dueActionRow}>
                       <TouchableOpacity
-                        onPress={() => navigateSnappy(`/pg-owner/rent/${r._id}`)}
+                        onPress={() =>
+                          navigateSnappy(
+                            `/pg-owner/rent/payment?memberId=${g.memberId}${firstCycleId ? `&rentId=${firstCycleId}` : ""}`
+                          )
+                        }
                         activeOpacity={0.7}
                         style={styles.dueCollectBtn}
                       >
@@ -391,7 +583,7 @@ export default function PGOwnerDashboard() {
                       </TouchableOpacity>
 
                       <TouchableOpacity
-                        onPress={() => sendWhatsAppReminder(r)}
+                        onPress={() => openWhatsAppModal(g)}
                         activeOpacity={0.7}
                         style={styles.dueWhatsAppBtn}
                       >
@@ -500,6 +692,153 @@ export default function PGOwnerDashboard() {
               </Text>
             </TouchableOpacity>
           </View>
+        </Pressable>
+      </Modal>
+
+      {/* WhatsApp Custom Alert Modal */}
+      <Modal
+        visible={!!whatsappModalMember}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setWhatsappModalMember(null)}
+      >
+        <Pressable
+          style={styles.waModalBackdrop}
+          onPress={() => setWhatsappModalMember(null)}
+        >
+          <Pressable
+            style={styles.waModalSheet}
+            onPress={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <View style={styles.waModalHeader}>
+              <View style={styles.waModalHeaderLeft}>
+                <View style={styles.waIconBadge}>
+                  <Ionicons name="logo-whatsapp" size={20} color="#16A34A" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.waModalTitle}>Send WhatsApp Alert</Text>
+                  <Text style={styles.waModalSubtitle} numberOfLines={1}>
+                    {selectedPgName || "Property"} · Room {whatsappModalMember?.roomNumber}
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                onPress={() => setWhatsappModalMember(null)}
+                style={styles.waCloseBtn}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="close" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Member Info Strip */}
+            {whatsappModalMember && (
+              <View style={styles.waMemberStrip}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.waMemberName}>{whatsappModalMember.displayName}</Text>
+                  <Text style={styles.waMemberPhone}>
+                    {whatsappModalMember.whatsappNumber || whatsappModalMember.phone || "No phone added"}
+                  </Text>
+                </View>
+                <View style={styles.waTotalDueBadge}>
+                  <Text style={styles.waTotalDueLabel}>TOTAL DUE</Text>
+                  <Text style={styles.waTotalDueVal}>
+                    ₹{whatsappModalMember.totalRemainingAmount.toLocaleString("en-IN")}
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {/* Template Selector */}
+            <View style={styles.waTemplateSection}>
+              <Text style={styles.waSectionLabel}>SELECT TEMPLATE</Text>
+              <View style={styles.waTemplateRow}>
+                <TouchableOpacity
+                  style={[styles.waTemplateBtn, selectedTemplate === "detailed" && styles.waTemplateBtnActive]}
+                  onPress={() => {
+                    setSelectedTemplate("detailed");
+                    if (whatsappModalMember) {
+                      setCustomMessage(generateWhatsAppMessage(whatsappModalMember, "detailed"));
+                    }
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.waTemplateBtnText, selectedTemplate === "detailed" && styles.waTemplateBtnTextActive]}>
+                    📋 Breakdown
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.waTemplateBtn, selectedTemplate === "urgent" && styles.waTemplateBtnActive]}
+                  onPress={() => {
+                    setSelectedTemplate("urgent");
+                    if (whatsappModalMember) {
+                      setCustomMessage(generateWhatsAppMessage(whatsappModalMember, "urgent"));
+                    }
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.waTemplateBtnText, selectedTemplate === "urgent" && styles.waTemplateBtnTextActive]}>
+                    ⚠️ Urgent
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.waTemplateBtn, selectedTemplate === "standard" && styles.waTemplateBtnActive]}
+                  onPress={() => {
+                    setSelectedTemplate("standard");
+                    if (whatsappModalMember) {
+                      setCustomMessage(generateWhatsAppMessage(whatsappModalMember, "standard"));
+                    }
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.waTemplateBtnText, selectedTemplate === "standard" && styles.waTemplateBtnTextActive]}>
+                    💬 Standard
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Editable Message Field */}
+            <View style={styles.waMessageSection}>
+              <View style={styles.waMessageLabelRow}>
+                <Text style={styles.waSectionLabel}>EDIT MESSAGE BEFORE SENDING</Text>
+                <Text style={styles.waMessageHint}>Tap text to customize</Text>
+              </View>
+              <TextInput
+                value={customMessage}
+                onChangeText={setCustomMessage}
+                multiline
+                numberOfLines={6}
+                textAlignVertical="top"
+                style={styles.waMessageInput}
+                placeholder="Type your WhatsApp message..."
+                placeholderTextColor="#94A3B8"
+              />
+            </View>
+
+            {/* Action Buttons */}
+            <View style={styles.waActionRow}>
+              <TouchableOpacity
+                style={styles.waCancelBtn}
+                onPress={() => setWhatsappModalMember(null)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.waCancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.waSendBtn}
+                onPress={sendCustomWhatsAppMessage}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" />
+                <Text style={styles.waSendBtnText}>Send on WhatsApp</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
         </Pressable>
       </Modal>
     </View>
@@ -1009,5 +1348,272 @@ const styles = StyleSheet.create({
   },
   textRose: {
     color: "#DC2626",
+  },
+  dueCyclesBadge: {
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  dueCyclesBadgeText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#475569",
+    letterSpacing: 0.5,
+  },
+  dueBadgeOverdue: {
+    backgroundColor: "#FEF2F2",
+    borderWidth: 1,
+    borderColor: "#FEE2E2",
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 12,
+  },
+  dueBadgeOverdueText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#DC2626",
+    letterSpacing: 0.5,
+  },
+  dueBadgePending: {
+    backgroundColor: "#FFFBEB",
+    borderWidth: 1,
+    borderColor: "#FEF3C7",
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 12,
+  },
+  dueBadgePendingText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#D97706",
+    letterSpacing: 0.5,
+  },
+  dueMonthChipsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 10,
+  },
+  dueMonthChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  dueMonthChipOverdue: {
+    backgroundColor: "#FEF2F2",
+    borderColor: "#FECACA",
+  },
+  dueMonthChipPending: {
+    backgroundColor: "#F8FAFC",
+    borderColor: "#E2E8F0",
+  },
+  dueMonthChipText: {
+    fontSize: 10.5,
+    fontWeight: "600",
+  },
+  dueMonthChipTextOverdue: {
+    color: "#B91C1C",
+  },
+  dueMonthChipTextPending: {
+    color: "#475569",
+  },
+  waModalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(15, 23, 42, 0.6)",
+    justifyContent: "flex-end",
+  },
+  waModalSheet: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: Platform.OS === "ios" ? 36 : 24,
+    maxHeight: "88%",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 20,
+  },
+  waModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
+  },
+  waModalHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+  },
+  waIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: "#DCFCE7",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#BBF7D0",
+  },
+  waModalTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#0F172A",
+  },
+  waModalSubtitle: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: "#64748B",
+    marginTop: 1,
+  },
+  waCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#F1F5F9",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  waMemberStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  waMemberName: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#0F172A",
+  },
+  waMemberPhone: {
+    fontSize: 11.5,
+    color: "#64748B",
+    marginTop: 1,
+  },
+  waTotalDueBadge: {
+    alignItems: "flex-end",
+  },
+  waTotalDueLabel: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: "#DC2626",
+    letterSpacing: 0.5,
+  },
+  waTotalDueVal: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#DC2626",
+  },
+  waTemplateSection: {
+    marginBottom: 14,
+  },
+  waSectionLabel: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#64748B",
+    letterSpacing: 0.8,
+    marginBottom: 8,
+  },
+  waTemplateRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  waTemplateBtn: {
+    flex: 1,
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+    borderRadius: 8,
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  waTemplateBtnActive: {
+    backgroundColor: "#ECFDF5",
+    borderColor: "#86EFAC",
+  },
+  waTemplateBtnText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#475569",
+  },
+  waTemplateBtnTextActive: {
+    color: "#166534",
+    fontWeight: "700",
+  },
+  waMessageSection: {
+    marginBottom: 16,
+  },
+  waMessageLabelRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  waMessageHint: {
+    fontSize: 10.5,
+    color: "#94A3B8",
+    fontStyle: "italic",
+  },
+  waMessageInput: {
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    borderRadius: 12,
+    backgroundColor: "#F8FAFC",
+    padding: 12,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: "#0F172A",
+    minHeight: 120,
+    maxHeight: 160,
+  },
+  waActionRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 4,
+  },
+  waCancelBtn: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  waCancelBtnText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#64748B",
+  },
+  waSendBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "#16A34A",
+    borderRadius: 12,
+    paddingVertical: 12,
+  },
+  waSendBtnText: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#FFFFFF",
   },
 });

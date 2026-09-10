@@ -3,6 +3,30 @@ import { API } from "../constants/api";
 import type { ApiResponse } from "../types/api.types";
 import type { LocalImage } from "../types/auth.types";
 
+export interface PlanUsageData {
+  planName: string;
+  planType: string;
+  planPrice?: number;
+  billingPeriod?: string;
+  status?: string;
+  expiryDate?: string | null;
+  features?: Record<string, boolean>;
+  currentPgs?: number;
+  maxPgs?: number;
+  currentMembers?: number;
+  maxMembers?: number;
+  currentRooms?: number;
+  maxRooms?: number;
+  currentManagers?: number;
+  maxManagers?: number;
+  limits?: {
+    pgs?: { used: number; max: number; percentage: number };
+    members?: { used: number; max: number; percentage: number };
+    rooms?: { used: number; max: number; percentage: number };
+    managers?: { used: number; max: number; percentage: number };
+  };
+}
+
 export interface OrganizationDashboardData {
   organization: {
     id: string;
@@ -42,7 +66,7 @@ export interface OrganizationDashboardData {
     collectedRent: number;
     pendingRent: number;
   }>;
-  usage: any;
+  usage: PlanUsageData | null;
   recentMembers: Array<{
     id: string;
     name: string;

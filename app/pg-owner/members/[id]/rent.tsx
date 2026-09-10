@@ -6,6 +6,7 @@ import { AppButton } from "../../../../src/components/ui/AppButton";
 import { useMember } from "../../../../src/hooks/use-members";
 import { useCreateRent, useMemberRent } from "../../../../src/hooks/use-rents";
 import { getApiErrorMessage } from "../../../../src/utils/api-error";
+import { formatPeriodDDMMYYYY } from "../../../../src/utils/date";
 import { useState, useCallback, useMemo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -26,10 +27,27 @@ export default function MemberRentScreen() {
   );
 
   const sortedRents = useMemo(() => {
-    return Array.isArray(q.data)
-      ? [...q.data].sort((a, b) => new Date(b.billingPeriodStart).getTime() - new Date(a.billingPeriodStart).getTime())
-      : [];
-  }, [q.data]);
+    if (!Array.isArray(q.data)) return [];
+
+    let list = [...q.data];
+
+    const joinDateStr = m.data?.joiningDate || m.data?.monthStartDate;
+    if (joinDateStr) {
+      const joinDate = new Date(joinDateStr);
+      const startOfJoiningMonth = new Date(joinDate.getFullYear(), joinDate.getMonth(), 1).getTime();
+
+      list = list.filter((r: any) => {
+        if (!r.billingPeriodStart) return false;
+        const cycleDate = new Date(r.billingPeriodStart).getTime();
+        return cycleDate >= startOfJoiningMonth;
+      });
+    }
+
+    return list.sort(
+      (a, b) =>
+        new Date(b.billingPeriodStart).getTime() - new Date(a.billingPeriodStart).getTime()
+    );
+  }, [q.data, m.data?.joiningDate, m.data?.monthStartDate]);
 
   const mainRents = useMemo(() => {
     return sortedRents.slice(0, 4);
@@ -247,7 +265,7 @@ export default function MemberRentScreen() {
             const isPaid = rent.status === "PAID";
             const badge = getStatusBadge(rent.status);
             const cycleMonth = new Date(rent.billingPeriodStart).toLocaleDateString(undefined, { month: "long", year: "numeric" });
-            const periodString = `${new Date(rent.billingPeriodStart).toLocaleDateString()} - ${new Date(rent.billingPeriodEnd).toLocaleDateString()}`;
+            const periodString = formatPeriodDDMMYYYY(rent.billingPeriodStart, rent.billingPeriodEnd);
 
             return (
               <Pressable

@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from "../src/auth/auth-context";
 import { QueryProvider } from "../src/providers/query-provider";
 import { ToastProvider } from "../src/components/ui/Toast";
 import { AnimatedSplashScreen } from "../src/components/AnimatedSplashScreen";
+import * as Updates from "expo-updates";
 import "../global.css";
 
 void SplashScreen.preventAutoHideAsync();
@@ -52,6 +53,23 @@ function AppContent({ fontsLoaded, colorScheme }: { fontsLoaded: boolean; colorS
       void SplashScreen.hideAsync();
     }
   }, [fontsLoaded, isLoading]);
+
+  useEffect(() => {
+    async function checkForUpdates() {
+      if (__DEV__) return;
+      try {
+        const update = await Updates.checkForUpdateAsync();
+        if (update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          await Updates.reloadAsync();
+        }
+      } catch (error) {
+        console.log("OTA update check error:", error);
+      }
+    }
+
+    void checkForUpdates();
+  }, []);
 
   if (isLoading) return null;
 

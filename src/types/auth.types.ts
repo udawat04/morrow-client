@@ -42,6 +42,7 @@ export interface SignupRequest {
   password: string;
   ownerLivesInPG: boolean;
   planCode?: string;
+  otp: string;
   tenantPhoto?: LocalImage;
 }
 
@@ -59,6 +60,7 @@ export interface SignupOrganizationRequest {
   password: string;
   ownerLivesInPG?: boolean;
   planCode?: string;
+  otp: string;
   tenantPhoto?: LocalImage;
 }
 

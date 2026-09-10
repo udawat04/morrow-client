@@ -46,6 +46,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setSelectedPgIdState(pgId);
     setSelectedPgName(pgName ?? null);
     setSelectedPgContext(pgId);
+    // Immediately remove tenant-scoped queries from cache so that
+    // data from a previous PG is never shown even for a second
+    queryClient.removeQueries({ queryKey: ["members"] });
+    queryClient.removeQueries({ queryKey: ["rents"] });
+    queryClient.removeQueries({ queryKey: ["expenses"] });
+    queryClient.removeQueries({ queryKey: ["rooms"] });
     queryClient.invalidateQueries();
   }, [queryClient]);
 

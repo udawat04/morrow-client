@@ -1,19 +1,39 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createRoom, deactivateRoom, getAvailableRooms, getRoom, getRoomMembers, getRooms, updateRoom, updateRoomStatus } from "../api/rooms.api";
 import type { CreateRoomInput, RoomStatus, UpdateRoomInput } from "../types/room.types";
+import { useAuth } from "../auth/auth-context";
 
 export const roomKeys = {
   all: ["rooms"] as const,
-  list: () => [...roomKeys.all, "list"] as const,
-  available: () => [...roomKeys.all, "available"] as const,
-  detail: (id: string) => [...roomKeys.all, "detail", id] as const,
-  members: (id: string) => [...roomKeys.all, "members", id] as const,
+  list: (tenantId?: string | null) => [...roomKeys.all, "list", tenantId ?? "default"] as const,
+  available: (tenantId?: string | null) => [...roomKeys.all, "available", tenantId ?? "default"] as const,
+  detail: (id: string, tenantId?: string | null) => [...roomKeys.all, "detail", id, tenantId ?? "default"] as const,
+  members: (id: string, tenantId?: string | null) => [...roomKeys.all, "members", id, tenantId ?? "default"] as const,
 };
 
-export function useRooms() { return useQuery({ queryKey: roomKeys.list(), queryFn: getRooms }); }
-export function useAvailableRooms() { return useQuery({ queryKey: roomKeys.available(), queryFn: getAvailableRooms }); }
-export function useRoom(id: string) { return useQuery({ queryKey: roomKeys.detail(id), queryFn: () => getRoom(id), enabled: Boolean(id) }); }
-export function useRoomMembers(id: string) { return useQuery({ queryKey: roomKeys.members(id), queryFn: () => getRoomMembers(id), enabled: Boolean(id) }); }
+export function useRooms() {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: roomKeys.list(tenantId), queryFn: getRooms });
+}
+
+export function useAvailableRooms() {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: roomKeys.available(tenantId), queryFn: getAvailableRooms });
+}
+
+export function useRoom(id: string) {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: roomKeys.detail(id, tenantId), queryFn: () => getRoom(id), enabled: Boolean(id) });
+}
+
+export function useRoomMembers(id: string) {
+  const { selectedPgId, user } = useAuth();
+  const tenantId = selectedPgId ?? user?.tenantId ?? null;
+  return useQuery({ queryKey: roomKeys.members(id, tenantId), queryFn: () => getRoomMembers(id), enabled: Boolean(id) });
+}
 
 export function useCreateRoom() {
   const qc = useQueryClient();

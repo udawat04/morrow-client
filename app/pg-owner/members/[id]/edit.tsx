@@ -634,7 +634,11 @@ export default function EditMemberScreen() {
                   <Text className="font-inter text-xs text-rose font-semibold mt-1 ml-0.5">
                     {errors.joiningDate.message}
                   </Text>
-                ) : null}
+                ) : (
+                  <Text className="font-inter text-[10px] text-ink-soft mt-1 ml-0.5">
+                    Selectable within 6 months from current month
+                  </Text>
+                )}
               </View>
             )}
           />
@@ -911,6 +915,16 @@ export default function EditMemberScreen() {
                   value={tempDate}
                   mode="date"
                   display="spinner"
+                  minimumDate={
+                    pickerField === "joiningDate"
+                      ? new Date(new Date().getFullYear(), new Date().getMonth() - 6, 1)
+                      : undefined
+                  }
+                  maximumDate={
+                    pickerField === "joiningDate"
+                      ? new Date(new Date().getFullYear(), new Date().getMonth() + 7, 0, 23, 59, 59)
+                      : new Date()
+                  }
                   onValueChange={(_, selectedDate) => {
                     if (selectedDate) setTempDate(selectedDate);
                   }}
@@ -923,6 +937,16 @@ export default function EditMemberScreen() {
             value={tempDate}
             mode="date"
             display="default"
+            minimumDate={
+              pickerField === "joiningDate"
+                ? new Date(new Date().getFullYear(), new Date().getMonth() - 6, 1)
+                : undefined
+            }
+            maximumDate={
+              pickerField === "joiningDate"
+                ? new Date(new Date().getFullYear(), new Date().getMonth() + 7, 0, 23, 59, 59)
+                : new Date()
+            }
             onValueChange={(_, selectedDate) => {
               setPickerField(null);
               if (selectedDate) {

@@ -26,21 +26,39 @@ export default function RentPaymentScreen() {
 
   const memberQuery = useMember(memberId);
   const rentsQuery = useMemberRent(memberId);
-
   const [selectedCycleId, setSelectedCycleId] = useState<string | null>(rentId || null);
 
   const sortedCycles = useMemo(() => {
-    return Array.isArray(rentsQuery.data)
-      ? [...rentsQuery.data].sort((a, b) => new Date(b.billingPeriodStart).getTime() - new Date(a.billingPeriodStart).getTime())
-      : [];
-  }, [rentsQuery.data]);
+    if (!Array.isArray(rentsQuery.data)) return [];
 
-  // Default selection to oldest unpaid month or latest if all paid
+    let list = [...rentsQuery.data];
+
+    const joinDateStr = memberQuery.data?.joiningDate || memberQuery.data?.monthStartDate;
+    if (joinDateStr) {
+      const joinDate = new Date(joinDateStr);
+      const startOfJoiningMonth = new Date(joinDate.getFullYear(), joinDate.getMonth(), 1).getTime();
+
+      list = list.filter((cycle: any) => {
+        if (!cycle.billingPeriodStart) return false;
+        const cycleDate = new Date(cycle.billingPeriodStart).getTime();
+        return cycleDate >= startOfJoiningMonth;
+      });
+    }
+
+    return list.sort(
+      (a, b) =>
+        new Date(b.billingPeriodStart).getTime() - new Date(a.billingPeriodStart).getTime()
+    );
+  }, [rentsQuery.data, memberQuery.data?.joiningDate, memberQuery.data?.monthStartDate]);
+
+  // Default selection to oldest unpaid month or latest if all paid (within joining month onwards)
   useEffect(() => {
-    if (sortedCycles.length > 0 && !selectedCycleId) {
-      const oldestUnpaid = [...sortedCycles].reverse().find((c: any) => c.status !== "PAID" && c.remainingAmount > 0);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSelectedCycleId(oldestUnpaid?._id || sortedCycles[0]?._id);
+    if (sortedCycles.length > 0) {
+      const exists = sortedCycles.some((c: any) => c._id === selectedCycleId);
+      if (!selectedCycleId || !exists) {
+        const oldestUnpaid = [...sortedCycles].reverse().find((c: any) => c.status !== "PAID" && c.remainingAmount > 0);
+        setSelectedCycleId(oldestUnpaid?._id || sortedCycles[0]?._id);
+      }
     }
   }, [sortedCycles, selectedCycleId]);
 
