@@ -34,17 +34,49 @@ import { useEffect } from "react";
 import { getApiErrorMessage } from "../../../src/utils/api-error";
 import { useToast } from "../../../src/components/ui/Toast";
 import { useAuth } from "../../../src/auth/auth-context";
+import WhatsAppEditModal, { WhatsAppTargetMember } from "../../../src/components/whatsapp/WhatsAppEditModal";
+import {
+  WhatsAppLanguage,
+  WhatsAppTemplatesConfig,
+  DEFAULT_TEMPLATES,
+  resolveWhatsAppMessage,
+  formatCyclesBreakdown,
+  mergeTemplatesWithDefaults,
+} from "../../../src/utils/whatsappTemplates";
+import { getWhatsAppTemplates } from "../../../src/api/whatsapp-templates.api";
 
 type StatusFilter = "ALL" | "PAID" | "PARTIAL" | "DUE";
 
 export default function RentScreen() {
-  const { selectedPgName } = useAuth();
+  const { selectedPgName, selectedPgId, user } = useAuth();
   const q = useCurrentRents();
   const refresh = useRefreshRentStatuses();
   const addPaymentMutation = useAddRentPayment();
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const [recordPaymentMemberId, setRecordPaymentMemberId] = useState<string | null>(null);
+  const [whatsappMember, setWhatsappMember] = useState<WhatsAppTargetMember | null>(null);
+  const [defaultLanguage, setDefaultLanguage] = useState<WhatsAppLanguage>("en");
+  const [savedTemplates, setSavedTemplates] = useState<WhatsAppTemplatesConfig>(DEFAULT_TEMPLATES);
+
+  // Load saved WhatsApp templates & default language from Profile settings
+  useEffect(() => {
+    async function loadConfig() {
+      try {
+        const data = await getWhatsAppTemplates(selectedPgId || user?.tenantId);
+        if (data) {
+          const tData = data.templates || data;
+          setSavedTemplates(mergeTemplatesWithDefaults(tData));
+          if (data.defaultLanguage) {
+            setDefaultLanguage(data.defaultLanguage);
+          }
+        }
+      } catch (err) {
+        // Fallback to defaults
+      }
+    }
+    loadConfig();
+  }, [selectedPgId, user?.tenantId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -144,9 +176,9 @@ export default function RentScreen() {
     outputRange: ["0deg", "360deg"],
   });
 
-  // WhatsApp Reminder handler
+  // WhatsApp Alert Button Handler - Directly send message with pre-selected breakdown template in default language
   const triggerWhatsAppReminder = (g: any) => {
-    const member = g.member;
+    const member = g.member || {};
     const memberName = member.name || "Member";
     const phone = member.whatsappNumber || member.phone || "";
 
@@ -158,40 +190,52 @@ export default function RentScreen() {
     const cleanPhone = phone.replace(/\D/g, "");
     const formattedPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
 
+    const lang = defaultLanguage || "en";
+    const breakdownTemplate = savedTemplates[lang]?.detailed || DEFAULT_TEMPLATES[lang].detailed;
+
     const roomNumber = member.roomId && typeof member.roomId === "object" ? member.roomId.roomNumber : "";
-    const roomText = roomNumber ? `Room ${roomNumber}` : "your room";
-    const pendingAmount = Number(g.totalRemainingAmount || 0).toLocaleString("en-IN");
-    const pgTitle = selectedPgName || "our PG";
+    const dueAmountNum = Number(g.totalRemainingAmount || 0);
+    const amountStr = `₹${dueAmountNum.toLocaleString("en-IN")}`;
+    const roomStr = roomNumber
+      ? lang === "hi"
+        ? `कमरा ${roomNumber}`
+        : `Room ${roomNumber}`
+      : lang === "hi"
+      ? "आपके कमरे"
+      : "your room";
 
-    const unpaidCycles = (g.cycles || [])
-      .filter((c: any) => c.status !== "PAID" && Number(c.remainingAmount || 0) > 0)
-      .sort((a: any, b: any) => new Date(a.billingPeriodStart).getTime() - new Date(b.billingPeriodStart).getTime());
+    const unpaidCycles = (g.cycles || []).filter(
+      (c: any) => c.status !== "PAID" && Number(c.remainingAmount || 0) > 0
+    );
+    const breakdownStr = formatCyclesBreakdown(unpaidCycles, lang, amountStr);
 
-    let message = "";
-    if (unpaidCycles.length > 1) {
-      const breakdownLines = unpaidCycles
-        .map((c: any) => {
-          const cycleDate = c.billingPeriodStart ? new Date(c.billingPeriodStart) : new Date();
-          const mName = cycleDate.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-          const amt = Number(c.remainingAmount).toLocaleString("en-IN");
-          const status = c.status === "OVERDUE" ? "Overdue" : "Due";
-          return `• ${mName}: ₹${amt} (${status})`;
-        })
-        .join("\n");
-
-      message = `Hi ${memberName},\n\nThis is a friendly reminder from *${pgTitle}* regarding your pending rent for ${roomText}.\n\n📋 *Month-wise Due Breakdown:*\n${breakdownLines}\n\n💰 *Total Due: ₹${pendingAmount}*\n\nPlease settle your pending dues at your earliest convenience. If already paid, kindly share the payment receipt/screenshot.\n\nThank you,\n*${pgTitle} Management*`;
-    } else {
-      message = `Hi ${memberName},\n\nThis is a friendly reminder from *${pgTitle}* that your outstanding rent of *₹${pendingAmount}* for ${roomText} is pending. Please pay via UPI or Cash.\n\nThank you,\n*${pgTitle} Management*`;
-    }
-
-    const url = `whatsapp://send?phone=${formattedPhone}&text=${encodeURIComponent(message)}`;
-    Linking.canOpenURL(url).then((supported) => {
-      if (supported) {
-        void Linking.openURL(url);
-      } else {
-        void Linking.openURL(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`);
-      }
+    const message = resolveWhatsAppMessage(breakdownTemplate, {
+      name: memberName,
+      pg_name: selectedPgName || user?.name || "Morrow PG",
+      amount: amountStr,
+      room: roomStr,
+      breakdown: breakdownStr,
     });
+
+    const appUrl = `whatsapp://send?phone=${formattedPhone}&text=${encodeURIComponent(message)}`;
+    const webUrl = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`;
+
+    Linking.canOpenURL(appUrl)
+      .then((supported) => {
+        if (supported) {
+          return Linking.openURL(appUrl);
+        } else {
+          return Linking.openURL(webUrl);
+        }
+      })
+      .catch(() => {
+        Linking.openURL(webUrl);
+      });
+
+    toast.show(
+      `Dispatched alert to ${memberName} (${lang === "hi" ? "Hindi" : "English"})`,
+      "success"
+    );
   };
 
   if (q.isPending) return <LoadingState label="Loading rent records…" />;
@@ -222,6 +266,23 @@ export default function RentScreen() {
     if (statusFilter === "DUE") return g.status === "DUE";
     return true;
   });
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter]);
+
+  const totalFiltered = filteredRents.length;
+  const totalPages = Math.ceil(totalFiltered / itemsPerPage) || 1;
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+
+  const paginatedRents = useMemo(() => {
+    return filteredRents.slice(startIndex, endIndex);
+  }, [filteredRents, startIndex, endIndex]);
 
   return (
     <View className="flex-1 bg-bone">
@@ -422,7 +483,7 @@ export default function RentScreen() {
             </Text>
           </View>
         ) : (
-          filteredRents.map((g: any) => {
+          paginatedRents.map((g: any) => {
             const member = g.member;
             const memberName = member.name || "Member";
 
@@ -542,6 +603,36 @@ export default function RentScreen() {
             );
           })
         )}
+
+        {/* Pagination Bar */}
+        {totalFiltered > 0 && (
+          <View className="mt-2 mb-4 p-3.5 bg-white border border-line rounded-[16px] flex-row items-center justify-between shadow-sm">
+            <Text className="font-inter text-xs text-ink-soft font-bold">
+              Showing {startIndex + 1}-{Math.min(endIndex, totalFiltered)} of {totalFiltered}
+            </Text>
+            <View className="flex-row items-center gap-2">
+              <TouchableOpacity
+                onPress={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                activeOpacity={0.6}
+                className="w-8 h-8 rounded-lg border border-line bg-bone items-center justify-center active:bg-[#E6E3DC] disabled:opacity-35"
+              >
+                <Text className="font-inter font-bold text-ink-dark text-sm">‹</Text>
+              </TouchableOpacity>
+              <Text className="font-plex text-xs font-bold text-ink-dark px-1">
+                {currentPage} / {totalPages}
+              </Text>
+              <TouchableOpacity
+                onPress={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                activeOpacity={0.6}
+                className="w-8 h-8 rounded-lg border border-line bg-bone items-center justify-center active:bg-[#E6E3DC] disabled:opacity-35"
+              >
+                <Text className="font-inter font-bold text-ink-dark text-sm">›</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
       </ScrollView>
 
       {recordPaymentMemberId && (
@@ -554,6 +645,13 @@ export default function RentScreen() {
           }}
         />
       )}
+
+      <WhatsAppEditModal
+        visible={!!whatsappMember}
+        onClose={() => setWhatsappMember(null)}
+        member={whatsappMember}
+        pgName={selectedPgName}
+      />
     </View>
   );
 }

@@ -9,13 +9,17 @@ import { getApiErrorMessage } from "../../../../src/utils/api-error";
 import { formatPeriodDDMMYYYY } from "../../../../src/utils/date";
 import { useState, useCallback, useMemo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "../../../../src/auth/auth-context";
+import WhatsAppEditModal from "../../../../src/components/whatsapp/WhatsAppEditModal";
 
 export default function MemberRentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { selectedPgName, selectedPgId, user } = useAuth();
   const m = useMember(id);
   const q = useMemberRent(id);
   const create = useCreateRent();
   const [error, setError] = useState("");
+  const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
   const insets = useSafeAreaInsets();
 
   useFocusEffect(
@@ -101,12 +105,7 @@ export default function MemberRentScreen() {
   };
 
   const handleWhatsApp = () => {
-    if (member.whatsappNumber || member.phone) {
-      const num = member.whatsappNumber || member.phone;
-      const cleanNum = num.replace(/\D/g, "");
-      const finalNum = cleanNum.length === 10 ? `91${cleanNum}` : cleanNum;
-      void Linking.openURL(`https://wa.me/${finalNum}`);
-    }
+    setShowWhatsAppModal(true);
   };
 
   const getStatusBadge = (status: string) => {
@@ -336,6 +335,22 @@ export default function MemberRentScreen() {
       )}
 
       {error ? <Text className="font-inter text-rose font-bold text-xs mt-4 text-center">{error}</Text> : null}
+
+      <WhatsAppEditModal
+        visible={showWhatsAppModal}
+        onClose={() => setShowWhatsAppModal(false)}
+        member={{
+          memberId: String(id),
+          name: member.name || "Member",
+          phone: member.phone,
+          whatsappNumber: member.whatsappNumber || member.phone,
+          roomNumber: displayRoom !== "—" ? String(displayRoom) : undefined,
+          totalDue: totalOutstanding,
+          cycles: sortedRents.filter((r: any) => r.status !== "PAID" && (r.remainingAmount || 0) > 0),
+        }}
+        pgName={selectedPgName}
+        tenantId={selectedPgId || user?.tenantId}
+      />
     </ScrollView>
   );
 }

@@ -77,14 +77,24 @@ function buildMemberFormData(input: MemberFormInput): FormData {
   return formData;
 }
 
-export async function getMembers(): Promise<Member[]> {
-  const response = await apiClient.get<ApiResponse<Member[]>>(API.MEMBERS.BASE);
-  return response.data.data;
+export async function getMembers(tenantId?: string | null): Promise<Member[]> {
+  const response = await apiClient.get<ApiResponse<any>>(API.MEMBERS.BASE, {
+    params: typeof tenantId === "string" && tenantId ? { tenantId } : undefined,
+  });
+  const data = response.data?.data;
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.members)) return data.members;
+  return [];
 }
 
-export async function getMemberHistory(): Promise<Member[]> {
-  const response = await apiClient.get<ApiResponse<Member[]>>(API.MEMBERS.HISTORY);
-  return response.data.data;
+export async function getMemberHistory(tenantId?: string | null): Promise<Member[]> {
+  const response = await apiClient.get<ApiResponse<any>>(API.MEMBERS.HISTORY, {
+    params: typeof tenantId === "string" && tenantId ? { tenantId } : undefined,
+  });
+  const data = response.data?.data;
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.members)) return data.members;
+  return [];
 }
 
 export async function getMember(id: string): Promise<Member> {

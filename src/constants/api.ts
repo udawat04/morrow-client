@@ -89,4 +89,9 @@ export const API = {
     APPROVE_EDIT: (id: string) => `/api/expenses/${id}/approve-edit`,
     REJECT_EDIT: (id: string) => `/api/expenses/${id}/reject-edit`,
   },
+
+  WHATSAPP_TEMPLATES: {
+    BASE: "/api/whatsapp-templates",
+    RESET: "/api/whatsapp-templates/reset",
+  },
 } as const;

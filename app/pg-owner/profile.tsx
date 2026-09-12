@@ -13,9 +13,13 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../src/auth/auth-context";
 import { convertFromSinglePg, requestPgDeletion } from "../../src/api/organization.api";
+import WhatsAppTemplateEditorModal from "../../src/components/whatsapp/WhatsAppTemplateEditorModal";
 
 export default function ProfileScreen() {
   const { user, selectedPgId, selectedPgName, switchPg, refreshMe, logout } = useAuth();
+
+  // WhatsApp Templates Modal
+  const [whatsappTemplatesModalOpen, setWhatsappTemplatesModalOpen] = useState(false);
 
   // Convert to Org Modal
   const [convertModalOpen, setConvertModalOpen] = useState(false);
@@ -175,6 +179,12 @@ export default function ProfileScreen() {
           icon="pricetags-outline"
           onPress={() => router.push("/pg-owner/expenses/products")}
         />
+        <MenuRow
+          title="WhatsApp Reminder Templates"
+          description="Customize reminder messages & default language"
+          icon="logo-whatsapp"
+          onPress={() => setWhatsappTemplatesModalOpen(true)}
+        />
 
         {/* Upgrade / Convert Option for Single PG Owners */}
         {user?.role === "PG_OWNER" ? (
@@ -313,6 +323,13 @@ export default function ProfileScreen() {
           </View>
         </View>
       </Modal>
+
+      <WhatsAppTemplateEditorModal
+        visible={whatsappTemplatesModalOpen}
+        onClose={() => setWhatsappTemplatesModalOpen(false)}
+        tenantId={selectedPgId || user?.tenantId}
+        pgName={selectedPgName || user?.name}
+      />
     </ScrollView>
   );
 }

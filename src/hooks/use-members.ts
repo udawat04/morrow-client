@@ -13,7 +13,7 @@ export const memberKeys = {
 export function useMembers() {
   const { selectedPgId, user } = useAuth();
   const tenantId = selectedPgId ?? user?.tenantId ?? null;
-  return useQuery({ queryKey: memberKeys.list(tenantId), queryFn: getMembers });
+  return useQuery({ queryKey: memberKeys.list(tenantId), queryFn: () => getMembers(tenantId) });
 }
 
 export function useMember(id: string) {
@@ -25,7 +25,7 @@ export function useMember(id: string) {
 export function useMemberHistory() {
   const { selectedPgId, user } = useAuth();
   const tenantId = selectedPgId ?? user?.tenantId ?? null;
-  return useQuery({ queryKey: memberKeys.history(tenantId), queryFn: getMemberHistory });
+  return useQuery({ queryKey: memberKeys.history(tenantId), queryFn: () => getMemberHistory(tenantId) });
 }
 
 export function useCreateMember() {

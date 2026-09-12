@@ -23,6 +23,7 @@ import { useTodayExpense } from "../../../src/hooks/use-expenses";
 import { LoadingState } from "../../../src/components/common/ScreenState";
 import { useToast } from "../../../src/components/ui/Toast";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import WhatsAppEditModal, { WhatsAppTargetMember } from "../../../src/components/whatsapp/WhatsAppEditModal";
 
 interface DueMemberCycle {
   _id: string;
@@ -50,7 +51,7 @@ interface DueMemberGroup {
 }
 
 export default function PGOwnerDashboard() {
-  const { user, logout, selectedPgName, switchPg } = useAuth();
+  const { user, logout, selectedPgName, switchPg, selectedPgId } = useAuth();
   const members = useMembers();
   const rents = useCurrentRents();
   const expense = useTodayExpense();
@@ -62,9 +63,7 @@ export default function PGOwnerDashboard() {
   const isNavigatingRef = useRef(false);
 
   // WhatsApp Alert Modal state
-  const [whatsappModalMember, setWhatsappModalMember] = useState<DueMemberGroup | null>(null);
-  const [customMessage, setCustomMessage] = useState("");
-  const [selectedTemplate, setSelectedTemplate] = useState<"detailed" | "urgent" | "standard">("detailed");
+  const [whatsappModalMember, setWhatsappModalMember] = useState<WhatsAppTargetMember | null>(null);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -80,10 +79,6 @@ export default function PGOwnerDashboard() {
       setRefreshing(false);
     }
   }, [members, rents, expense]);
-
-  if (members.isPending || rents.isPending || expense.isPending) {
-    return <LoadingState label="Loading your dashboard…" />;
-  }
 
   // Filter out rents for checked-out members
   const activeRents = (rents.data ?? []).filter((r: any) => {
@@ -182,69 +177,17 @@ export default function PGOwnerDashboard() {
     }, 800);
   };
 
-  const generateWhatsAppMessage = useCallback(
-    (group: DueMemberGroup, templateType: "detailed" | "urgent" | "standard" = "detailed") => {
-      const pgTitle = selectedPgName || "our PG";
-      const name = group.displayName;
-      const totalDue = Number(group.totalRemainingAmount).toLocaleString("en-IN");
-
-      // Month-wise breakdown lines
-      const breakdownLines = group.cycles
-        .map((c) => {
-          const statusLabel = c.status === "OVERDUE" ? "Overdue" : "Due";
-          const amt = Number(c.remainingAmount).toLocaleString("en-IN");
-          return `• ${c.monthName}: ₹${amt} (${statusLabel})`;
-        })
-        .join("\n");
-
-      if (templateType === "urgent") {
-        return `⚠️ *URGENT RENT OVERDUE ALERT*\n\nDear ${name},\n\nThis is an urgent reminder from *${pgTitle}*. You have overdue rent balance of *₹${totalDue}* for Room ${group.roomNumber}.\n\n📋 *Month-wise Due Breakdown:*\n${breakdownLines}\n\n💰 *Total Outstanding: ₹${totalDue}*\n\nPlease clear the overdue balance immediately to avoid late penalties. If you have already paid, kindly share the payment screenshot.\n\nThank you,\n*${pgTitle} Management*`;
-      }
-
-      if (templateType === "standard") {
-        return `Hi ${name},\n\nThis is a friendly reminder from *${pgTitle}* regarding your pending rent of *₹${totalDue}* for Room ${group.roomNumber}.\n\nPlease arrange for payment via UPI or Cash at your earliest convenience.\n\nThank you,\n*${pgTitle} Management*`;
-      }
-
-      // Default: Detailed Breakdown
-      return `Hi ${name},\n\nThis is a friendly reminder from *${pgTitle}* regarding your pending rent for Room ${group.roomNumber}.\n\n📋 *Month-wise Pending Breakdown:*\n${breakdownLines}\n\n💰 *Total Due: ₹${totalDue}*\n\nPlease settle the pending dues at your earliest convenience. If already paid, kindly share the screenshot.\n\nThank you,\n*${pgTitle} Management*`;
-    },
-    [selectedPgName]
-  );
-
-  const openWhatsAppModal = useCallback(
-    (group: DueMemberGroup) => {
-      setWhatsappModalMember(group);
-      setSelectedTemplate("detailed");
-      setCustomMessage(generateWhatsAppMessage(group, "detailed"));
-    },
-    [generateWhatsAppMessage]
-  );
-
-  const sendCustomWhatsAppMessage = useCallback(() => {
-    if (!whatsappModalMember) return;
-
-    const phone = whatsappModalMember.whatsappNumber || whatsappModalMember.phone || "";
-    if (!phone) {
-      toast.show(`WhatsApp or phone number is not available for ${whatsappModalMember.displayName}.`, "error");
-      return;
-    }
-
-    let cleanPhone = phone.replace(/[^0-9]/g, "");
-    if (cleanPhone.length === 10) {
-      cleanPhone = "91" + cleanPhone;
-    }
-
-    const url = `whatsapp://send?phone=${cleanPhone}&text=${encodeURIComponent(customMessage)}`;
-    const webUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(customMessage)}`;
-
-    Linking.openURL(url).catch(() => {
-      Linking.openURL(webUrl).catch(() => {
-        toast.show("Could not launch WhatsApp or web browser.", "error");
-      });
+  const openWhatsAppModal = useCallback((group: DueMemberGroup) => {
+    setWhatsappModalMember({
+      memberId: group.memberId,
+      name: group.displayName,
+      phone: group.phone,
+      whatsappNumber: group.whatsappNumber || group.phone,
+      roomNumber: group.roomNumber,
+      totalDue: group.totalRemainingAmount,
+      cycles: group.cycles,
     });
-
-    setWhatsappModalMember(null);
-  }, [whatsappModalMember, customMessage, toast]);
+  }, []);
 
   // Avatar Initials & Background Colors matching details/rent screens
   const getInitials = (name: string) => {
@@ -263,6 +206,10 @@ export default function PGOwnerDashboard() {
     }
     return "#0F172A"; // navy
   };
+
+  if (members.isPending || rents.isPending || expense.isPending) {
+    return <LoadingState label="Loading your dashboard…" />;
+  }
 
   return (
     <View style={styles.container}>
@@ -696,151 +643,13 @@ export default function PGOwnerDashboard() {
       </Modal>
 
       {/* WhatsApp Custom Alert Modal */}
-      <Modal
+      <WhatsAppEditModal
         visible={!!whatsappModalMember}
-        transparent={true}
-        animationType="slide"
-        onRequestClose={() => setWhatsappModalMember(null)}
-      >
-        <Pressable
-          style={styles.waModalBackdrop}
-          onPress={() => setWhatsappModalMember(null)}
-        >
-          <Pressable
-            style={styles.waModalSheet}
-            onPress={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <View style={styles.waModalHeader}>
-              <View style={styles.waModalHeaderLeft}>
-                <View style={styles.waIconBadge}>
-                  <Ionicons name="logo-whatsapp" size={20} color="#16A34A" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.waModalTitle}>Send WhatsApp Alert</Text>
-                  <Text style={styles.waModalSubtitle} numberOfLines={1}>
-                    {selectedPgName || "Property"} · Room {whatsappModalMember?.roomNumber}
-                  </Text>
-                </View>
-              </View>
-              <TouchableOpacity
-                onPress={() => setWhatsappModalMember(null)}
-                style={styles.waCloseBtn}
-                activeOpacity={0.7}
-              >
-                <Ionicons name="close" size={20} color="#64748B" />
-              </TouchableOpacity>
-            </View>
-
-            {/* Member Info Strip */}
-            {whatsappModalMember && (
-              <View style={styles.waMemberStrip}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.waMemberName}>{whatsappModalMember.displayName}</Text>
-                  <Text style={styles.waMemberPhone}>
-                    {whatsappModalMember.whatsappNumber || whatsappModalMember.phone || "No phone added"}
-                  </Text>
-                </View>
-                <View style={styles.waTotalDueBadge}>
-                  <Text style={styles.waTotalDueLabel}>TOTAL DUE</Text>
-                  <Text style={styles.waTotalDueVal}>
-                    ₹{whatsappModalMember.totalRemainingAmount.toLocaleString("en-IN")}
-                  </Text>
-                </View>
-              </View>
-            )}
-
-            {/* Template Selector */}
-            <View style={styles.waTemplateSection}>
-              <Text style={styles.waSectionLabel}>SELECT TEMPLATE</Text>
-              <View style={styles.waTemplateRow}>
-                <TouchableOpacity
-                  style={[styles.waTemplateBtn, selectedTemplate === "detailed" && styles.waTemplateBtnActive]}
-                  onPress={() => {
-                    setSelectedTemplate("detailed");
-                    if (whatsappModalMember) {
-                      setCustomMessage(generateWhatsAppMessage(whatsappModalMember, "detailed"));
-                    }
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.waTemplateBtnText, selectedTemplate === "detailed" && styles.waTemplateBtnTextActive]}>
-                    📋 Breakdown
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.waTemplateBtn, selectedTemplate === "urgent" && styles.waTemplateBtnActive]}
-                  onPress={() => {
-                    setSelectedTemplate("urgent");
-                    if (whatsappModalMember) {
-                      setCustomMessage(generateWhatsAppMessage(whatsappModalMember, "urgent"));
-                    }
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.waTemplateBtnText, selectedTemplate === "urgent" && styles.waTemplateBtnTextActive]}>
-                    ⚠️ Urgent
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.waTemplateBtn, selectedTemplate === "standard" && styles.waTemplateBtnActive]}
-                  onPress={() => {
-                    setSelectedTemplate("standard");
-                    if (whatsappModalMember) {
-                      setCustomMessage(generateWhatsAppMessage(whatsappModalMember, "standard"));
-                    }
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.waTemplateBtnText, selectedTemplate === "standard" && styles.waTemplateBtnTextActive]}>
-                    💬 Standard
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Editable Message Field */}
-            <View style={styles.waMessageSection}>
-              <View style={styles.waMessageLabelRow}>
-                <Text style={styles.waSectionLabel}>EDIT MESSAGE BEFORE SENDING</Text>
-                <Text style={styles.waMessageHint}>Tap text to customize</Text>
-              </View>
-              <TextInput
-                value={customMessage}
-                onChangeText={setCustomMessage}
-                multiline
-                numberOfLines={6}
-                textAlignVertical="top"
-                style={styles.waMessageInput}
-                placeholder="Type your WhatsApp message..."
-                placeholderTextColor="#94A3B8"
-              />
-            </View>
-
-            {/* Action Buttons */}
-            <View style={styles.waActionRow}>
-              <TouchableOpacity
-                style={styles.waCancelBtn}
-                onPress={() => setWhatsappModalMember(null)}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.waCancelBtnText}>Cancel</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.waSendBtn}
-                onPress={sendCustomWhatsAppMessage}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" />
-                <Text style={styles.waSendBtnText}>Send on WhatsApp</Text>
-              </TouchableOpacity>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        onClose={() => setWhatsappModalMember(null)}
+        member={whatsappModalMember}
+        pgName={selectedPgName}
+        tenantId={selectedPgId || user?.tenantId}
+      />
     </View>
   );
 }

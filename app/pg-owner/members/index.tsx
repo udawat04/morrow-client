@@ -1,4 +1,4 @@
-import { router, Stack } from "expo-router";
+import { router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -44,6 +44,16 @@ export default function MembersListScreen() {
     }
   }, [activeQuery, historyQuery, rentsQuery]);
 
+  // Refetch when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      void activeQuery.refetch();
+      void historyQuery.refetch();
+      void rentsQuery.refetch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+  );
+
   // Navigation & Tabs state
   const isNavigatingRef = useRef(false);
   const [activeTab, setActiveTab] = useState<MemberTab>("ACTIVE");
@@ -61,6 +71,21 @@ export default function MembersListScreen() {
 
   const isLoading = activeQuery.isPending || historyQuery.isPending || rentsQuery.isPending;
   const isError = activeQuery.isError || historyQuery.isError || rentsQuery.isError;
+
+  // Safely extract active and history member arrays (supports both raw arrays and paginated { members: [...] } responses)
+  const rawActive = activeQuery.data;
+  const activeMembers: any[] = useMemo(() => {
+    if (Array.isArray(rawActive)) return rawActive;
+    if (rawActive && Array.isArray((rawActive as any).members)) return (rawActive as any).members;
+    return [];
+  }, [rawActive]);
+
+  const rawHistory = historyQuery.data;
+  const historyMembers: any[] = useMemo(() => {
+    if (Array.isArray(rawHistory)) return rawHistory;
+    if (rawHistory && Array.isArray((rawHistory as any).members)) return (rawHistory as any).members;
+    return [];
+  }, [rawHistory]);
 
   // Rent status lookup map
   const rentsMap = useMemo(() => {
@@ -82,8 +107,7 @@ export default function MembersListScreen() {
   // Unique rooms from active members for dropdown selection
   const uniqueRooms = useMemo(() => {
     const roomsSet = new Set<string>();
-    const active = Array.isArray(activeQuery.data) ? activeQuery.data : [];
-    active.forEach((m) => {
+    activeMembers.forEach((m) => {
       const displayRoom =
         typeof m.roomId === "object" && m.roomId !== null && "roomNumber" in m.roomId
           ? (m.roomId as any).roomNumber
@@ -95,12 +119,11 @@ export default function MembersListScreen() {
       if (displayRoom) roomsSet.add(displayRoom);
     });
     return ["all", ...Array.from(roomsSet).sort()];
-  }, [activeQuery.data]);
+  }, [activeMembers]);
 
   // Active Tab Filter Logic
   const filteredActiveMembers = useMemo(() => {
-    const active = Array.isArray(activeQuery.data) ? activeQuery.data : [];
-    return active.filter((m) => {
+    return activeMembers.filter((m) => {
       const displayRoom =
         typeof m.roomId === "object" && m.roomId !== null && "roomNumber" in m.roomId
           ? (m.roomId as any).roomNumber
@@ -136,12 +159,11 @@ export default function MembersListScreen() {
 
       return matchSearch && matchRoom && matchRent;
     });
-  }, [activeQuery.data, search, selectedRoom, selectedRentStatus, rentsMap]);
+  }, [activeMembers, search, selectedRoom, selectedRentStatus, rentsMap]);
 
   // History Tab Filter Logic
   const filteredHistoryMembers = useMemo(() => {
-    const history = Array.isArray(historyQuery.data) ? historyQuery.data : [];
-    return history.filter((m) => {
+    return historyMembers.filter((m) => {
       const displayRoom =
         typeof m.roomId === "object" && m.roomId !== null && "roomNumber" in m.roomId
           ? (m.roomId as any).roomNumber
@@ -155,7 +177,7 @@ export default function MembersListScreen() {
       const haystack = `${m.name ?? ""} ${m.phone ?? ""} ${m.whatsappNumber ?? ""} ${displayRoom}`.toLowerCase();
       return haystack.includes(search.toLowerCase().trim());
     });
-  }, [historyQuery.data, search]);
+  }, [historyMembers, search]);
 
   // Reset page when filters or tab switches
   useEffect(() => {
@@ -166,8 +188,8 @@ export default function MembersListScreen() {
   }, [search, selectedRoom, selectedRentStatus, activeTab]);
 
   // Resolve counts
-  const activeCount = Array.isArray(activeQuery.data) ? activeQuery.data.length : 0;
-  const historyCount = Array.isArray(historyQuery.data) ? historyQuery.data.length : 0;
+  const activeCount = activeMembers.length;
+  const historyCount = historyMembers.length;
 
   // Active list or History list selection
   const currentFilteredList = activeTab === "ACTIVE" ? filteredActiveMembers : filteredHistoryMembers;

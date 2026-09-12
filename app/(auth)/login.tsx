@@ -56,7 +56,7 @@ export default function LoginScreen() {
             />
             <Text className="font-fraunces text-3xl font-bold text-text-heading">Morrow</Text>
             <Text className="font-inter text-sm text-text-secondary mt-1 text-center">
-              Property & Multi-PG Management Platform
+              Property & Multi-PG Management
             </Text>
           </View>
 
