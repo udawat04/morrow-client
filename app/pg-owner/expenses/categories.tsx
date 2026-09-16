@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Alert, ScrollView, Text, View, StyleSheet, Platform, TouchableOpacity, TextInput, ActivityIndicator } from "react-native";
+import { Alert, ScrollView, Text, View, StyleSheet, Platform, TouchableOpacity, TextInput, ActivityIndicator, KeyboardAvoidingView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Stack } from "expo-router";
 import { useExpenseCategories, useCreateExpenseCategory, useDeactivateExpenseCategory } from "../../../src/hooks/use-expenses";
 import { LoadingState, ErrorState } from "../../../src/components/common/ScreenState";
 
@@ -16,11 +17,18 @@ export default function ExpenseCategoriesScreen() {
   const categories = q.data ?? [];
 
   return (
-    <View className="flex-1 bg-bone">
-      <ScrollView
-        contentContainerClassName="p-5 pb-10"
-        keyboardShouldPersistTaps="handled"
-      >
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ flex: 1 }}
+    >
+      <View className="flex-1 bg-bone">
+        <Stack.Screen options={{ title: "Manage Categories" }} />
+
+        <ScrollView
+          className="flex-1 bg-bone"
+          contentContainerClassName="p-5 pb-32"
+          keyboardShouldPersistTaps="handled"
+        >
         <View className="mb-6 mt-4">
           <Text className="font-fraunces text-3xl text-ink-dark font-bold">Categories</Text>
           <Text className="font-inter text-ink-soft text-xs mt-1">
@@ -150,7 +158,8 @@ export default function ExpenseCategoriesScreen() {
             </View>
           ))
         )}
-      </ScrollView>
-    </View>
+        </ScrollView>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

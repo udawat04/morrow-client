@@ -24,6 +24,7 @@ export const API = {
 
   PGS: {
     DELETE_REQUEST: (pgId: string) => `/api/pgs/${pgId}/delete-request`,
+    DELETE: (pgId: string) => `/api/pgs/${pgId}`,
   },
 
   SUPER_ADMIN: {

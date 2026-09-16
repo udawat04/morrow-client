@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ScrollView, Text, View, StyleSheet, Platform, TouchableOpacity, TextInput, ActivityIndicator } from "react-native";
+import { ScrollView, Text, View, StyleSheet, Platform, TouchableOpacity, TextInput, ActivityIndicator, KeyboardAvoidingView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Stack } from "expo-router";
 import { useExpenseProducts, useQuickAddExpenseProduct } from "../../../src/hooks/use-expenses";
 import { LoadingState, ErrorState } from "../../../src/components/common/ScreenState";
 
@@ -15,11 +16,18 @@ export default function ExpenseProductsScreen() {
   const products = q.data ?? [];
 
   return (
-    <View className="flex-1 bg-bone">
-      <ScrollView
-        contentContainerClassName="p-5 pb-10"
-        keyboardShouldPersistTaps="handled"
-      >
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ flex: 1 }}
+    >
+      <View className="flex-1 bg-bone">
+        <Stack.Screen options={{ title: "Manage Products" }} />
+
+        <ScrollView
+          className="flex-1 bg-bone"
+          contentContainerClassName="p-5 pb-32"
+          keyboardShouldPersistTaps="handled"
+        >
         <View className="mb-6 mt-4">
           <Text className="font-fraunces text-3xl text-ink-dark font-bold">Products</Text>
           <Text className="font-inter text-ink-soft text-xs mt-1 leading-relaxed">
@@ -129,7 +137,8 @@ export default function ExpenseProductsScreen() {
             ))}
           </View>
         )}
-      </ScrollView>
-    </View>
+        </ScrollView>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

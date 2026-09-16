@@ -90,7 +90,7 @@ const config: ExpoConfig = {
   },
 
   runtimeVersion: {
-    policy: "appVersion",
+    policy: "fingerprint",
   },
 
   updates: {

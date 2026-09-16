@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   View,
   ActivityIndicator,
+  KeyboardAvoidingView,
 } from "react-native";
 import { useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
@@ -232,8 +233,12 @@ export default function EditMemberScreen() {
   });
 
   return (
-    <View className="flex-1 bg-bone">
-      <ScrollView contentContainerClassName="p-5 pb-24">
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ flex: 1 }}
+    >
+      <View className="flex-1 bg-bone">
+        <ScrollView contentContainerClassName="p-5 pb-24" keyboardShouldPersistTaps="handled">
         {/* Page Header */}
         <View className="mb-6 mt-4">
           <Text className="font-fraunces font-bold text-3xl text-ink-dark">
@@ -958,5 +963,6 @@ export default function EditMemberScreen() {
         )
       )}
     </View>
+    </KeyboardAvoidingView>
   );
 }

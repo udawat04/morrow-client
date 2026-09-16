@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useState, useMemo, useRef, useCallback } from "react";
 import {
   Pressable,
@@ -87,22 +87,30 @@ export default function RentScreen() {
 
   // Animations & UI state
   const [spinValue] = useState(() => new Animated.Value(0));
+  const params = useLocalSearchParams<{ filter?: string }>();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+
+  useEffect(() => {
+    if (params.filter) {
+      const f = params.filter.toUpperCase();
+      if (["ALL", "PAID", "PARTIAL", "DUE"].includes(f)) {
+        setStatusFilter(f as StatusFilter);
+      }
+    }
+  }, [params.filter]);
+
   const [refreshCaption, setRefreshCaption] = useState("Last updated just now");
   const [swipeRefreshing, setSwipeRefreshing] = useState(false);
 
   const onSwipeRefresh = useCallback(async () => {
     setSwipeRefreshing(true);
     try {
-      await Promise.all([
-        q.refetch(),
-        refresh.mutateAsync().catch(() => {}),
-      ]);
+      await q.refetch();
       setRefreshCaption("Last updated just now");
     } finally {
       setSwipeRefreshing(false);
     }
-  }, [q, refresh]);
+  }, [q]);
 
   // Group all rents by memberId
   const groupedRents = useMemo(() => {
@@ -163,10 +171,10 @@ export default function RentScreen() {
     }).start();
 
     try {
-      await refresh.mutateAsync();
+      await q.refetch();
       setRefreshCaption("Last updated just now");
     } catch (e) {
-      toast.show(getApiErrorMessage(e, "Unable to refresh rent statuses."), "error");
+      toast.show(getApiErrorMessage(e, "Unable to refresh rent data."), "error");
     }
   };
 
@@ -313,7 +321,7 @@ export default function RentScreen() {
               <Ionicons name="refresh" size={15} color="#A9782E" />
             </Animated.View>
             <Text className="font-inter font-bold text-ink-dark text-xs">
-              {refresh.isPending ? "Refreshing..." : "Refresh rent statuses"}
+              {q.isFetching ? "Refreshing..." : "Refresh data"}
             </Text>
           </Pressable>
           <Text className="text-center font-inter text-[10px] text-[#8A8776] mt-2 mb-4 font-medium">

@@ -9,10 +9,12 @@ import {
   Text,
   TextInput,
   View,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../src/auth/auth-context";
-import { convertFromSinglePg, requestPgDeletion } from "../../src/api/organization.api";
+import { convertFromSinglePg, softDeletePg } from "../../src/api/organization.api";
 import WhatsAppTemplateEditorModal from "../../src/components/whatsapp/WhatsAppTemplateEditorModal";
 
 export default function ProfileScreen() {
@@ -26,9 +28,6 @@ export default function ProfileScreen() {
   const [orgName, setOrgName] = useState("");
   const [isConverting, setIsConverting] = useState(false);
 
-  // Deletion Request Modal
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [deleteReason, setDeleteReason] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleConvert = async () => {
@@ -62,29 +61,40 @@ export default function ProfileScreen() {
     }
   };
 
-  const handleRequestDeletion = async () => {
+  const confirmDelete = () => {
+    Alert.alert(
+      "Delete Property",
+      "Are you sure you want to delete this PG? It will be removed immediately from your dashboards. This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete PG", style: "destructive", onPress: handleDelete },
+      ]
+    );
+  };
+
+  const handleDelete = async () => {
     const targetPgId = selectedPgId || user?.tenantId;
     if (!targetPgId) {
       Alert.alert("Error", "No active PG selected.");
       return;
     }
 
-    if (!deleteReason.trim() || deleteReason.trim().length < 5) {
-      Alert.alert("Reason Required", "Please provide a detailed reason for requesting PG deletion.");
-      return;
-    }
-
     setIsDeleting(true);
     try {
-      await requestPgDeletion(targetPgId, deleteReason.trim());
+      await softDeletePg(targetPgId);
       Alert.alert(
-        "Deletion Requested",
-        "Your deletion request has been submitted to the Super Admin. The property will remain active until approved and deactivated.",
+        "PG Deleted",
+        "The property has been successfully deleted.",
       );
-      setDeleteModalOpen(false);
-      setDeleteReason("");
+      if (user?.role === "ORGANIZATION_OWNER") {
+        await refreshMe();
+        switchPg(null);
+        router.replace("/organization" as any);
+      } else {
+        await logout();
+      }
     } catch (err: any) {
-      Alert.alert("Request Failed", err?.response?.data?.message || "Failed to submit deletion request.");
+      Alert.alert("Delete Failed", err?.response?.data?.message || "Failed to delete PG.");
     } finally {
       setIsDeleting(false);
     }
@@ -199,16 +209,13 @@ export default function ProfileScreen() {
           />
         ) : null}
 
-        {/* Request Deletion Option for Owners */}
+        {/* Delete PG Option for Owners */}
         {user?.role === "PG_OWNER" || user?.role === "ORGANIZATION_OWNER" ? (
           <MenuRow
-            title="Request PG Deletion"
-            description="Submit property deletion request for review"
+            title="Delete Property"
+            description="Permanently remove this PG from your account"
             icon="trash-outline"
-            onPress={() => {
-              setDeleteReason("");
-              setDeleteModalOpen(true);
-            }}
+            onPress={confirmDelete}
           />
         ) : null}
       </View>
@@ -224,7 +231,11 @@ export default function ProfileScreen() {
 
       {/* Convert to Organization Modal */}
       <Modal visible={convertModalOpen} animationType="slide" transparent>
-        <View className="flex-1 bg-ink/50 justify-end">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={{ flex: 1 }}
+        >
+          <View className="flex-1 bg-ink/50 justify-end">
           <View className="bg-parchment rounded-t-3xl p-6">
             <View className="flex-row items-center justify-between mb-3">
               <Text className="font-fraunces text-2xl text-ink">Convert to Organization</Text>
@@ -270,59 +281,12 @@ export default function ProfileScreen() {
                 )}
               </Pressable>
             </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Request Deletion Modal */}
-      <Modal visible={deleteModalOpen} animationType="slide" transparent>
-        <View className="flex-1 bg-ink/50 justify-end">
-          <View className="bg-parchment rounded-t-3xl p-6">
-            <View className="flex-row items-center gap-2 mb-2">
-              <Ionicons name="trash-outline" size={22} color="#C1502E" />
-              <Text className="font-fraunces text-2xl text-rust">Request PG Deletion</Text>
-            </View>
-
-            <Text className="font-inter text-slate text-xs mb-4">
-              Submit a formal deletion request for this PG. A Super Admin must review and approve this before permanent
-              removal.
-            </Text>
-
-            <Text className="font-inter font-semibold text-ink text-xs mb-1.5">Reason for Deletion *</Text>
-            <TextInput
-              placeholder="Please explain why this PG is being deleted..."
-              placeholderTextColor="#5B6478"
-              value={deleteReason}
-              onChangeText={setDeleteReason}
-              multiline
-              numberOfLines={3}
-              className="bg-white rounded-xl border border-slate/25 p-3.5 font-inter text-ink text-sm min-h-[90px] mb-4"
-              textAlignVertical="top"
-            />
-
-            <View className="flex-row gap-3">
-              <Pressable
-                onPress={() => setDeleteModalOpen(false)}
-                className="flex-1 h-12 rounded-xl bg-white border border-slate/30 items-center justify-center"
-              >
-                <Text className="font-inter font-semibold text-sm text-ink">Cancel</Text>
-              </Pressable>
-
-              <Pressable
-                disabled={isDeleting}
-                onPress={handleRequestDeletion}
-                className="flex-1 h-12 rounded-xl bg-rust items-center justify-center shadow-sm"
-              >
-                {isDeleting ? (
-                  <ActivityIndicator color="#FAF7F1" />
-                ) : (
-                  <Text className="font-inter font-bold text-sm text-parchment">Submit Request</Text>
-                )}
-              </Pressable>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
+
+    // Deletion modal is removed
 
       <WhatsAppTemplateEditorModal
         visible={whatsappTemplatesModalOpen}

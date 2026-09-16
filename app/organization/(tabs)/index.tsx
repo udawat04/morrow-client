@@ -97,6 +97,7 @@ export default function OrganizationDashboardScreen() {
           icon="business-outline"
           subtitle={`${o?.activePgs ?? 0} active PGs`}
           accent="#2563EB"
+          onPress={() => router.push("/organization/(tabs)/pgs" as any)}
         />
         <MetricCard
           title="Total Members"
@@ -104,6 +105,7 @@ export default function OrganizationDashboardScreen() {
           icon="people-outline"
           subtitle={`${o?.checkedOutMembers ?? 0} checked out`}
           accent="#16A34A"
+          onPress={() => router.push("/organization/members-breakdown" as any)}
         />
         <MetricCard
           title="Occupancy Rate"
@@ -111,6 +113,7 @@ export default function OrganizationDashboardScreen() {
           icon="pie-chart-outline"
           subtitle={`${o?.totalRooms ?? 0} total rooms`}
           accent="#D97706"
+          onPress={() => router.push("/organization/occupancy-breakdown" as any)}
         />
         <MetricCard
           title="Rent Collected"
@@ -118,6 +121,7 @@ export default function OrganizationDashboardScreen() {
           icon="cash-outline"
           subtitle={`${o?.collectionRate ?? 0}% collected`}
           accent="#0F172A"
+          onPress={() => router.push("/organization/rent-breakdown" as any)}
         />
       </View>
 
@@ -297,17 +301,21 @@ function MetricCard({
   icon,
   subtitle,
   accent,
+  onPress,
 }: {
   title: string;
   value: string;
   icon: any;
   subtitle: string;
   accent: string;
+  onPress?: () => void;
 }) {
+  const CardComponent = onPress ? Pressable : View;
   return (
-    <View
+    <CardComponent
+      onPress={onPress}
       style={{ width: "48%" }}
-      className="bg-white rounded-3xl p-4 border border-card-border shadow-xs justify-between min-h-[115px]"
+      className={`bg-white rounded-3xl p-4 border border-card-border shadow-xs justify-between min-h-[115px] ${onPress ? "active:opacity-80" : ""}`}
     >
       <View className="flex-row items-center justify-between">
         <Text className="font-inter text-xs font-semibold text-text-secondary">{title}</Text>
@@ -319,7 +327,7 @@ function MetricCard({
           {subtitle}
         </Text>
       </View>
-    </View>
+    </CardComponent>
   );
 }
 

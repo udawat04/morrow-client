@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { router, useLocalSearchParams, Stack } from "expo-router";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { ScrollView, Text, TouchableOpacity, View, ActivityIndicator } from "react-native";
+import { ScrollView, Text, TouchableOpacity, View, ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
 import { useEffect, useState } from "react";
 import { FormField, Choice } from "../../../../src/components/common/FormField";
 import { roomSchema } from "../../../../src/schemas/room.schemas";
@@ -80,8 +80,12 @@ export default function EditRoomScreen() {
   });
 
   return (
-    <View className="flex-1 bg-bone">
-      <ScrollView contentContainerClassName="p-5 pb-24">
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ flex: 1 }}
+    >
+      <View className="flex-1 bg-bone">
+        <ScrollView contentContainerClassName="p-5 pb-24" keyboardShouldPersistTaps="handled">
         <Stack.Screen options={{ title: "Edit Room" }} />
         {/* Page Header */}
         <View className="mb-6 mt-4">
@@ -218,6 +222,7 @@ export default function EditRoomScreen() {
           </View>
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

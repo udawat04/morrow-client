@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { router, useLocalSearchParams, Stack } from "expo-router";
 import { useEffect, useState, useMemo } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
-import { ScrollView, Text, TouchableOpacity, View, ActivityIndicator, StyleSheet, Platform, TextInput } from "react-native";
+import { ScrollView, Text, TouchableOpacity, View, ActivityIndicator, StyleSheet, Platform, TextInput, KeyboardAvoidingView } from "react-native";
 import { z } from "zod";
 import { Ionicons } from "@expo/vector-icons";
 import { useExpenseHistory, useUpdateExpense, useExpenseCategories } from "../../../src/hooks/use-expenses";
@@ -117,13 +117,18 @@ export default function EditExpenseScreen() {
   });
 
   return (
-    <View className="flex-1 bg-bone">
-      <Stack.Screen options={{ title: "Edit Expense" }} />
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ flex: 1 }}
+    >
+      <View className="flex-1 bg-bone">
+        <Stack.Screen options={{ title: "Edit Expense" }} />
 
-      <ScrollView
-        contentContainerClassName="p-5 pb-36"
-        keyboardShouldPersistTaps="handled"
-      >
+        <ScrollView
+          className="flex-1 bg-bone"
+          contentContainerClassName="p-5 pb-32"
+          keyboardShouldPersistTaps="handled"
+        >
         {/* Dynamic Items List Form */}
         <View className="mt-2">
           {fields.map((field, index) => {
@@ -314,33 +319,34 @@ export default function EditExpenseScreen() {
           </Text>
         ) : null}
 
-      </ScrollView>
+        </ScrollView>
 
-      {/* Sticky Save Action Bar at the Bottom */}
-      <View style={styles.saveBar}>
-        <View>
-          <Text style={styles.saveBarLabel}>Batch total</Text>
-          <Text style={styles.saveBarVal}>
-            ₹{batchTotal.toLocaleString("en-IN")}
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          onPress={submit}
-          disabled={isSubmitting || mutation.isPending}
-          activeOpacity={0.8}
-          className="bg-ink-dark h-12 px-6 rounded-[12px] flex-row items-center justify-center min-w-[130px] active:opacity-90"
-        >
-          {isSubmitting || mutation.isPending ? (
-            <ActivityIndicator size="small" color="#FFF" />
-          ) : (
-            <Text className="font-inter font-bold text-white text-xs">
-              Save changes
+        {/* Sticky Save Action Bar at the Bottom */}
+        <View style={styles.saveBar}>
+          <View>
+            <Text style={styles.saveBarLabel}>Batch total</Text>
+            <Text style={styles.saveBarVal}>
+              ₹{batchTotal.toLocaleString("en-IN")}
             </Text>
-          )}
-        </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity
+            onPress={submit}
+            disabled={isSubmitting || mutation.isPending}
+            activeOpacity={0.8}
+            className="bg-ink-dark h-12 px-6 rounded-[12px] flex-row items-center justify-center min-w-[130px] active:opacity-90"
+          >
+            {isSubmitting || mutation.isPending ? (
+              <ActivityIndicator size="small" color="#FFF" />
+            ) : (
+              <Text className="font-inter font-bold text-white text-xs">
+                Save changes
+              </Text>
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

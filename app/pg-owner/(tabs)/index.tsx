@@ -62,8 +62,14 @@ export default function PGOwnerDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const isNavigatingRef = useRef(false);
 
-  // WhatsApp Alert Modal state
   const [whatsappModalMember, setWhatsappModalMember] = useState<WhatsAppTargetMember | null>(null);
+
+  const navigateFast = (path: string) => {
+    requestAnimationFrame(() => {
+      router.push(path as any);
+    });
+  };
+
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -90,7 +96,13 @@ export default function PGOwnerDashboard() {
     .filter((r) => r.status !== "PAID")
     .reduce((s, r) => s + r.remainingAmount, 0);
   const pendingCount = activeRents.filter((r) => r.status !== "PAID").length;
-  const paidCount = activeRents.filter((r) => r.status === "PAID").length;
+  const paidCount = new Set(
+    activeRents
+      .filter((r) => r.status === "PAID")
+      .map((r: any) => (typeof r.memberId === "object" && r.memberId !== null ? r.memberId._id : r.memberId))
+  ).size;
+
+  const rentCollected = activeRents.reduce((s, r) => s + (Number(r.paidAmount) || 0), 0);
 
   // Group overdue and pending rents by member so members with multiple unpaid months appear only once
   const dueMemberGroups = useMemo(() => {
@@ -168,14 +180,6 @@ export default function PGOwnerDashboard() {
     return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
 
-  const navigateSnappy = (path: string) => {
-    if (isNavigatingRef.current) return;
-    isNavigatingRef.current = true;
-    router.push(path as any);
-    setTimeout(() => {
-      isNavigatingRef.current = false;
-    }, 800);
-  };
 
   const openWhatsAppModal = useCallback((group: DueMemberGroup) => {
     setWhatsappModalMember({
@@ -279,43 +283,64 @@ export default function PGOwnerDashboard() {
           <Text style={styles.subtitle}>Here is your property operational summary for today.</Text>
         </View>
 
-        {/* Key Metrics Stats Grid (2 Columns) */}
+        {/* Key Metrics Stats Grid (2 Columns, 2 Rows) */}
         <View style={styles.statGrid}>
           {/* Active Stay Card */}
-          <View style={[styles.card, styles.statCard, styles.brassAccent]}>
+          <TouchableOpacity
+            delayPressIn={0}
+            onPress={() => navigateFast("/pg-owner/members")}
+            activeOpacity={0.7}
+            style={[styles.card, styles.statCard, styles.brassAccent]}
+          >
             <Text style={styles.statLabel}>ACTIVE STAY</Text>
             <Text style={styles.statValue}>{members.data?.length ?? 0}</Text>
             <Text style={styles.statCaption}>Members present</Text>
-          </View>
+          </TouchableOpacity>
 
           {/* Rent Due Card */}
-          <View style={[styles.card, styles.statCard, styles.roseAccent]}>
+          <TouchableOpacity
+            delayPressIn={0}
+            onPress={() => navigateFast("/pg-owner/(tabs)/rent?filter=DUE")}
+            activeOpacity={0.7}
+            style={[styles.card, styles.statCard, styles.roseAccent]}
+          >
             <Text style={styles.statLabel}>RENT DUE</Text>
             <Text style={styles.statValue}>
               ₹{rentDue.toLocaleString("en-IN")}
             </Text>
             <Text style={styles.statCaption}>Total pending</Text>
-          </View>
+          </TouchableOpacity>
         </View>
 
-        {/* Today's Expense Card (Full Width) */}
-        <View style={[styles.card, styles.expenseCard, styles.sageAccent]}>
-          <View style={styles.expenseInfo}>
+        <View style={styles.statGrid}>
+          {/* Rent Collected Card */}
+          <TouchableOpacity
+            delayPressIn={0}
+            onPress={() => navigateFast("/pg-owner/(tabs)/rent?filter=PAID")}
+            activeOpacity={0.7}
+            style={[styles.card, styles.statCard, styles.emeraldAccent]}
+          >
+            <Text style={styles.statLabel}>RENT COLLECTED</Text>
+            <Text style={styles.statValue}>
+              ₹{rentCollected.toLocaleString("en-IN")}
+            </Text>
+            <Text style={styles.statCaption}>Total collected</Text>
+          </TouchableOpacity>
+
+          {/* Today's Expense Card */}
+          <TouchableOpacity
+            delayPressIn={0}
+            onPress={() => navigateFast("/pg-owner/(tabs)/expenses")}
+            activeOpacity={0.7}
+            style={[styles.card, styles.statCard, styles.sageAccent]}
+          >
             <Text style={styles.statLabel}>TODAY{"'S"} EXPENSES</Text>
             <Text style={styles.statValue}>
               ₹{(expense.data?.totalAmount ?? 0).toLocaleString("en-IN")}
             </Text>
             <Text style={styles.statCaption}>
-              {expense.data?.items?.length ?? 0} items purchased today
+              {expense.data?.items?.length ?? 0} items today
             </Text>
-          </View>
-          <TouchableOpacity
-            delayPressIn={0}
-            onPress={() => navigateSnappy("/pg-owner/(tabs)/expenses")}
-            activeOpacity={0.7}
-            style={[styles.badgeIcon, styles.sageBadge]}
-          >
-            <Ionicons name="receipt-outline" size={20} color="#059669" />
           </TouchableOpacity>
         </View>
 
@@ -326,7 +351,7 @@ export default function PGOwnerDashboard() {
             {/* Action 1: Add Member */}
             <TouchableOpacity
               delayPressIn={0}
-              onPress={() => navigateSnappy("/pg-owner/members/add")}
+              onPress={() => navigateFast("/pg-owner/members/add")}
               activeOpacity={0.7}
               style={[styles.card, styles.actionCard]}
             >
@@ -339,7 +364,7 @@ export default function PGOwnerDashboard() {
             {/* Action 2: Add Expense */}
             <TouchableOpacity
               delayPressIn={0}
-              onPress={() => navigateSnappy("/pg-owner/expenses/add")}
+              onPress={() => navigateFast("/pg-owner/expenses/add")}
               activeOpacity={0.7}
               style={[styles.card, styles.actionCard]}
             >
@@ -352,7 +377,7 @@ export default function PGOwnerDashboard() {
             {/* Action 3: Add Room */}
             <TouchableOpacity
               delayPressIn={0}
-              onPress={() => navigateSnappy("/pg-owner/rooms/add")}
+              onPress={() => navigateFast("/pg-owner/rooms/add")}
               activeOpacity={0.7}
               style={[styles.card, styles.actionCard]}
             >
@@ -375,7 +400,7 @@ export default function PGOwnerDashboard() {
               </View>
               <View>
                 <Text style={styles.pillNum}>{paidCount}</Text>
-                <Text style={styles.pillCap}>Paid Cycles</Text>
+                <Text style={styles.pillCap}>Paid Members</Text>
               </View>
             </View>
 
@@ -432,7 +457,7 @@ export default function PGOwnerDashboard() {
                     delayPressIn={0}
                     key={g.memberId}
                     onPress={() =>
-                      navigateSnappy(
+                      navigateFast(
                         `/pg-owner/rent/payment?memberId=${g.memberId}${firstCycleId ? `&rentId=${firstCycleId}` : ""}`
                       )
                     }
@@ -468,11 +493,6 @@ export default function PGOwnerDashboard() {
                             <Text style={styles.dueCyclesBadgeText}>{g.cycles.length} MONTHS</Text>
                           </View>
                         )}
-                        <View style={g.hasOverdue ? styles.dueBadgeOverdue : styles.dueBadgePending}>
-                          <Text style={g.hasOverdue ? styles.dueBadgeOverdueText : styles.dueBadgePendingText}>
-                            {g.hasOverdue ? "OVERDUE" : "DUE"}
-                          </Text>
-                        </View>
                       </View>
                     </View>
 
@@ -493,7 +513,15 @@ export default function PGOwnerDashboard() {
                                 c.status === "OVERDUE" ? styles.dueMonthChipTextOverdue : styles.dueMonthChipTextPending,
                               ]}
                             >
-                              {c.monthName.split(" ")[0]}: ₹{c.remainingAmount.toLocaleString("en-IN")}
+                              {c.monthName.split(" ")[0]}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.dueMonthChipAmount,
+                                c.status === "OVERDUE" ? styles.dueMonthChipTextOverdue : styles.dueMonthChipTextPending,
+                              ]}
+                            >
+                              ₹{c.remainingAmount.toLocaleString("en-IN")}
                             </Text>
                           </View>
                         ))}
@@ -519,7 +547,7 @@ export default function PGOwnerDashboard() {
                     <View style={styles.dueActionRow}>
                       <TouchableOpacity
                         onPress={() =>
-                          navigateSnappy(
+                          navigateFast(
                             `/pg-owner/rent/payment?memberId=${g.memberId}${firstCycleId ? `&rentId=${firstCycleId}` : ""}`
                           )
                         }
@@ -546,7 +574,7 @@ export default function PGOwnerDashboard() {
           {/* View All Pending Payments Button (Always Rendered) */}
           <TouchableOpacity
             delayPressIn={0}
-            onPress={() => navigateSnappy("/pg-owner/(tabs)/rent")}
+            onPress={() => navigateFast("/pg-owner/(tabs)/rent")}
             activeOpacity={0.65}
             style={styles.viewAllButton}
           >
@@ -616,7 +644,7 @@ export default function PGOwnerDashboard() {
             <TouchableOpacity
               onPress={() => {
                 setShowProfileMenu(false);
-                navigateSnappy("/pg-owner/profile");
+                navigateFast("/pg-owner/profile");
               }}
               activeOpacity={0.6}
               style={styles.dropdownOption}
@@ -830,6 +858,10 @@ const styles = StyleSheet.create({
   sageAccent: {
     borderTopWidth: 3.5,
     borderTopColor: "#059669",
+  },
+  emeraldAccent: {
+    borderTopWidth: 3.5,
+    borderTopColor: "#10B981",
   },
   statLabel: {
     fontSize: 10,
@@ -1229,6 +1261,11 @@ const styles = StyleSheet.create({
   },
   dueMonthChipTextPending: {
     color: "#475569",
+  },
+  dueMonthChipAmount: {
+    fontSize: 12,
+    fontWeight: "700",
+    marginTop: 2,
   },
   waModalBackdrop: {
     flex: 1,

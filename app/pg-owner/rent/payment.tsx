@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router, useLocalSearchParams } from "expo-router";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { ScrollView, Text, View, TouchableOpacity, ActivityIndicator, Pressable } from "react-native";
+import { ScrollView, Text, View, TouchableOpacity, ActivityIndicator, Pressable, KeyboardAvoidingView, Platform } from "react-native";
 import { useState, useMemo, useEffect } from "react";
 import { z } from "zod";
 import { Ionicons } from "@expo/vector-icons";
@@ -120,10 +120,15 @@ export default function RentPaymentScreen() {
   const member = memberQuery.data;
 
   return (
-    <ScrollView
-      className="flex-1 bg-bone"
-      contentContainerClassName="p-5 pb-12"
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ flex: 1 }}
     >
+      <ScrollView
+        className="flex-1 bg-bone"
+        contentContainerClassName="p-5 pb-24"
+        keyboardShouldPersistTaps="handled"
+      >
       <View className="mb-6 mt-4">
         <Text className="font-fraunces text-3xl text-ink-dark font-bold">Record Payment</Text>
         <Text className="font-inter text-ink-soft text-xs mt-1">
@@ -255,5 +260,6 @@ export default function RentPaymentScreen() {
         </TouchableOpacity>
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

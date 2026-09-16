@@ -246,3 +246,10 @@ export async function requestPgDeletion(pgId: string, reason: string): Promise<a
   );
   return response.data.data;
 }
+
+export async function softDeletePg(pgId: string): Promise<any> {
+  const response = await apiClient.delete<ApiResponse<any>>(
+    API.PGS.DELETE(pgId),
+  );
+  return response.data.data;
+}
