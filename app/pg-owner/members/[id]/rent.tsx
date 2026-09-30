@@ -124,8 +124,8 @@ export default function MemberRentScreen() {
       className="flex-1 bg-bone"
       contentContainerStyle={{
         paddingHorizontal: 20,
-        paddingTop: insets.top + 16,
-        paddingBottom: insets.bottom + 40,
+        paddingTop: 16,
+        paddingBottom: (insets.bottom > 0 ? insets.bottom : 0) + 40,
       }}
       keyboardShouldPersistTaps="handled"
     >

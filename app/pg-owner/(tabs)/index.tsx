@@ -92,17 +92,26 @@ export default function PGOwnerDashboard() {
     return memberObj.status !== "CHECKED_OUT";
   });
 
-  const rentDue = activeRents
+  const today = new Date();
+  const currentMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+
+  const thisMonthRents = activeRents.filter((r: any) => {
+    if (!r.billingPeriodStart) return false;
+    const d = new Date(r.billingPeriodStart);
+    return d.getMonth() === currentMonthStart.getMonth() && d.getFullYear() === currentMonthStart.getFullYear();
+  });
+
+  const rentDue = thisMonthRents
     .filter((r) => r.status !== "PAID")
     .reduce((s, r) => s + r.remainingAmount, 0);
-  const pendingCount = activeRents.filter((r) => r.status !== "PAID").length;
+  const pendingCount = thisMonthRents.filter((r) => r.status !== "PAID").length;
   const paidCount = new Set(
-    activeRents
+    thisMonthRents
       .filter((r) => r.status === "PAID")
       .map((r: any) => (typeof r.memberId === "object" && r.memberId !== null ? r.memberId._id : r.memberId))
   ).size;
 
-  const rentCollected = activeRents.reduce((s, r) => s + (Number(r.paidAmount) || 0), 0);
+  const rentCollected = thisMonthRents.reduce((s, r) => s + (Number(r.paidAmount) || 0), 0);
 
   // Group overdue and pending rents by member so members with multiple unpaid months appear only once
   const dueMemberGroups = useMemo(() => {
@@ -216,9 +225,12 @@ export default function PGOwnerDashboard() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 88 }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: 16, paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88 },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -262,7 +274,9 @@ export default function PGOwnerDashboard() {
             <View style={styles.brandMark}>
               <Ionicons name="business" size={16} color="#FFF" />
             </View>
-            <Text style={styles.brandName}>MORROW PG</Text>
+            <Text style={styles.brandName} numberOfLines={1}>
+              {selectedPgName ? selectedPgName.charAt(0).toUpperCase() + selectedPgName.slice(1) : "Quick PG"}
+            </Text>
           </View>
 
           <TouchableOpacity
@@ -300,7 +314,7 @@ export default function PGOwnerDashboard() {
           {/* Rent Due Card */}
           <TouchableOpacity
             delayPressIn={0}
-            onPress={() => navigateFast("/pg-owner/(tabs)/rent?filter=DUE")}
+            onPress={() => navigateFast("/pg-owner/rent/month-wise")}
             activeOpacity={0.7}
             style={[styles.card, styles.statCard, styles.roseAccent]}
           >
@@ -316,7 +330,7 @@ export default function PGOwnerDashboard() {
           {/* Rent Collected Card */}
           <TouchableOpacity
             delayPressIn={0}
-            onPress={() => navigateFast("/pg-owner/(tabs)/rent?filter=PAID")}
+            onPress={() => navigateFast("/pg-owner/rent/month-wise")}
             activeOpacity={0.7}
             style={[styles.card, styles.statCard, styles.emeraldAccent]}
           >
@@ -871,7 +885,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   statValue: {
-    fontFamily: Platform.select({ ios: "Courier", android: "monospace" }),
+    fontFamily: "System",
     fontWeight: "700",
     fontSize: 23,
     color: "#0F172A",
@@ -958,7 +972,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   pillNum: {
-    fontFamily: Platform.select({ ios: "Courier", android: "monospace" }),
+    fontFamily: "System",
     fontWeight: "700",
     fontSize: 19,
     color: "#0F172A",
@@ -1089,7 +1103,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   dueInfoVal: {
-    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    fontFamily: "System",
     fontWeight: "700",
     fontSize: 13.5,
     color: "#0F172A",

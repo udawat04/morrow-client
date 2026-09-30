@@ -16,6 +16,7 @@ export interface AuthUser {
   organizationId?: string | null;
   assignedPgIds?: string[];
   status?: UserStatus;
+  securityDepositEnabled?: boolean;
 }
 
 export interface LoginRequest {
@@ -36,11 +37,14 @@ export interface SignupRequest {
   longitude?: number;
   gateOpeningTime?: string;
   gateClosingTime?: string;
+  rentStartDay?: number;
+  rentEndDay?: number;
   ownerName: string;
   ownerEmail: string;
   ownerPhone: string;
   password: string;
   ownerLivesInPG: boolean;
+  securityDepositEnabled?: boolean;
   planCode?: string;
   otp: string;
   tenantPhoto?: LocalImage;
@@ -54,11 +58,14 @@ export interface SignupOrganizationRequest {
   longitude?: number;
   gateOpeningTime?: string;
   gateClosingTime?: string;
+  rentStartDay?: number;
+  rentEndDay?: number;
   ownerName: string;
   ownerEmail: string;
   ownerPhone: string;
   password: string;
   ownerLivesInPG?: boolean;
+  securityDepositEnabled?: boolean;
   planCode?: string;
   otp: string;
   tenantPhoto?: LocalImage;
@@ -81,6 +88,7 @@ export interface SignupResponse {
     name: string;
     status: string;
     photo?: string | null;
+    securityDepositEnabled?: boolean;
   };
   user: AuthUser;
 }
@@ -96,6 +104,7 @@ export interface SignupOrganizationResponse {
     name: string;
     status: string;
     photo?: string | null;
+    securityDepositEnabled?: boolean;
   };
   user: AuthUser;
 }
@@ -115,6 +124,7 @@ export interface MeResponse {
     name: string;
     status: string;
     photo?: string | null;
+    securityDepositEnabled?: boolean;
   } | null;
   organization?: {
     id: string;

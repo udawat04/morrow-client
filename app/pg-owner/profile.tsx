@@ -13,12 +13,14 @@ import {
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../src/auth/auth-context";
 import { convertFromSinglePg, softDeletePg } from "../../src/api/organization.api";
 import WhatsAppTemplateEditorModal from "../../src/components/whatsapp/WhatsAppTemplateEditorModal";
 
 export default function ProfileScreen() {
   const { user, selectedPgId, selectedPgName, switchPg, refreshMe, logout } = useAuth();
+  const insets = useSafeAreaInsets();
 
   // WhatsApp Templates Modal
   const [whatsappTemplatesModalOpen, setWhatsappTemplatesModalOpen] = useState(false);
@@ -61,40 +63,29 @@ export default function ProfileScreen() {
     }
   };
 
-  const confirmDelete = () => {
+  const confirmDeactivate = () => {
     Alert.alert(
-      "Delete Property",
-      "Are you sure you want to delete this PG? It will be removed immediately from your dashboards. This action cannot be undone.",
+      "Deactivate Account",
+      "Are you sure you want to deactivate your account? You will lose access immediately.",
       [
         { text: "Cancel", style: "cancel" },
-        { text: "Delete PG", style: "destructive", onPress: handleDelete },
+        { text: "Deactivate", style: "destructive", onPress: handleDeactivate },
       ]
     );
   };
 
-  const handleDelete = async () => {
-    const targetPgId = selectedPgId || user?.tenantId;
-    if (!targetPgId) {
-      Alert.alert("Error", "No active PG selected.");
-      return;
-    }
-
+  const handleDeactivate = async () => {
     setIsDeleting(true);
     try {
-      await softDeletePg(targetPgId);
+      const { deactivateAccount } = require("../../src/api/auth.api");
+      await deactivateAccount();
       Alert.alert(
-        "PG Deleted",
-        "The property has been successfully deleted.",
+        "Account Deactivated",
+        "Your account has been successfully deactivated.",
       );
-      if (user?.role === "ORGANIZATION_OWNER") {
-        await refreshMe();
-        switchPg(null);
-        router.replace("/organization" as any);
-      } else {
-        await logout();
-      }
+      await logout();
     } catch (err: any) {
-      Alert.alert("Delete Failed", err?.response?.data?.message || "Failed to delete PG.");
+      Alert.alert("Deactivation Failed", err?.response?.data?.message || "Failed to deactivate account.");
     } finally {
       setIsDeleting(false);
     }
@@ -108,7 +99,11 @@ export default function ProfileScreen() {
       : "Single PG Owner";
 
   return (
-    <ScrollView className="flex-1 bg-parchment" contentContainerClassName="p-5 pb-20">
+    <View className="flex-1 bg-parchment" style={{ paddingTop: insets.top }}>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ padding: 20, paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88 }}
+      >
       {/* Header Profile Card */}
       <View className="items-center mb-6 pt-4">
         <View className="w-24 h-24 rounded-full bg-ink items-center justify-center border-2 border-slate/10 shadow-sm">
@@ -209,13 +204,13 @@ export default function ProfileScreen() {
           />
         ) : null}
 
-        {/* Delete PG Option for Owners */}
+        {/* Deactivate Account Option for Owners */}
         {user?.role === "PG_OWNER" || user?.role === "ORGANIZATION_OWNER" ? (
           <MenuRow
-            title="Delete Property"
-            description="Permanently remove this PG from your account"
+            title="Deactivate Account"
+            description="Deactivate your account and lose access immediately"
             icon="trash-outline"
-            onPress={confirmDelete}
+            onPress={confirmDeactivate}
           />
         ) : null}
       </View>
@@ -286,7 +281,7 @@ export default function ProfileScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-    // Deletion modal is removed
+    {/* Deletion modal is removed */}
 
       <WhatsAppTemplateEditorModal
         visible={whatsappTemplatesModalOpen}
@@ -294,7 +289,8 @@ export default function ProfileScreen() {
         tenantId={selectedPgId || user?.tenantId}
         pgName={selectedPgName || user?.name}
       />
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 

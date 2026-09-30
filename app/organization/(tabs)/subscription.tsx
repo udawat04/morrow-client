@@ -8,9 +8,11 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getOrganizationDashboard } from "../../../src/api/organization.api";
 
 export default function OrganizationSubscriptionScreen() {
+  const insets = useSafeAreaInsets();
   const [data, setData] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -47,11 +49,16 @@ export default function OrganizationSubscriptionScreen() {
   const usage = data?.usage;
 
   return (
-    <ScrollView
-      className="flex-1 bg-app-bg"
-      contentContainerClassName="px-5 pt-12 pb-20"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#2563EB"]} />}
-    >
+    <View className="flex-1 bg-app-bg" style={{ paddingTop: insets.top }}>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#2563EB"]} />}
+      >
       {/* Header */}
       <View className="mb-6">
         <Text className="font-inter font-bold text-xs uppercase tracking-widest text-text-secondary">
@@ -124,6 +131,7 @@ export default function OrganizationSubscriptionScreen() {
         <FeatureItem title="Audit Trail & Security Logging" enabled={true} />
       </View>
     </ScrollView>
+    </View>
   );
 }
 

@@ -10,12 +10,13 @@ interface AuthContextValue {
   user: AuthUser | null;
   selectedPgId: string | null;
   selectedPgName: string | null;
+  securityDepositEnabled: boolean;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (credentials: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
   restoreSession: () => Promise<void>;
-  switchPg: (pgId: string | null, pgName?: string | null) => void;
+  switchPg: (pgId: string | null, pgName?: string | null, hasDeposit?: boolean) => void;
   refreshMe: () => Promise<void>;
 }
 
@@ -32,6 +33,7 @@ function mapMe(me: MeResponse): AuthUser {
     organizationId: me.organizationId,
     assignedPgIds: me.assignedPgIds,
     status: me.status,
+    securityDepositEnabled: me.tenant?.securityDepositEnabled ?? false,
   };
 }
 
@@ -39,13 +41,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [selectedPgId, setSelectedPgIdState] = useState<string | null>(null);
   const [selectedPgName, setSelectedPgName] = useState<string | null>(null);
+  const [securityDepositEnabled, setSecurityDepositEnabled] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const queryClient = useQueryClient();
 
-  const switchPg = useCallback((pgId: string | null, pgName?: string | null) => {
+  const switchPg = useCallback((pgId: string | null, pgName?: string | null, hasDeposit?: boolean) => {
     setSelectedPgIdState(pgId);
     setSelectedPgName(pgName ?? null);
     setSelectedPgContext(pgId);
+    if (hasDeposit !== undefined) {
+      setSecurityDepositEnabled(hasDeposit);
+    }
     // Immediately remove tenant-scoped queries from cache so that
     // data from a previous PG is never shown even for a second
     queryClient.removeQueries({ queryKey: ["members"] });
@@ -69,8 +75,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const me = await getMe();
       const mapped = mapMe(me);
       setUser(mapped);
+      setSecurityDepositEnabled(mapped.securityDepositEnabled ?? false);
       if (mapped.role !== "ORGANIZATION_OWNER" && mapped.tenantId && !selectedPgId) {
-        switchPg(mapped.tenantId, me.tenant?.name ?? null);
+        switchPg(mapped.tenantId, me.tenant?.name ?? null, mapped.securityDepositEnabled);
       }
     } catch {
       // Ignored
@@ -99,8 +106,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
       const mapped = mapMe(meData);
       setUser(mapped);
+      setSecurityDepositEnabled(mapped.securityDepositEnabled ?? false);
       if (mapped.role !== "ORGANIZATION_OWNER" && mapped.tenantId) {
-        switchPg(mapped.tenantId, meData.tenant?.name ?? null);
+        switchPg(mapped.tenantId, meData.tenant?.name ?? null, mapped.securityDepositEnabled);
       }
     } catch {
       await clearTokens();
@@ -116,10 +124,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const response = await loginApi(credentials);
     await saveTokens(response.accessToken, response.refreshToken);
     setUser(response.user);
+    setSecurityDepositEnabled(response.user.securityDepositEnabled ?? false);
     if (response.user.role === "ORGANIZATION_OWNER") {
       switchPg(null, null);
     } else if (response.user.tenantId) {
-      switchPg(response.user.tenantId);
+      switchPg(response.user.tenantId, null, response.user.securityDepositEnabled);
     }
   }, [switchPg]);
 
@@ -148,6 +157,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         user,
         selectedPgId,
         selectedPgName,
+        securityDepositEnabled,
         isLoading,
         isAuthenticated: user !== null,
         login,

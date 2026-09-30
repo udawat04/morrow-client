@@ -28,6 +28,8 @@ export interface Member {
   roomId: string;
   room?: Room;
   rentAmount: number;
+  securityDepositAmount?: number;
+  securityDepositStatus?: "PENDING" | "PAID";
   photo?: string;
   photoPublicId?: string;
   dateOfBirth?: string;
@@ -61,6 +63,8 @@ export interface MemberFormInput {
   address: string;
   roomId: string;
   rentAmount: number;
+  securityDepositAmount?: number;
+  securityDepositStatus?: "PENDING" | "PAID";
   dateOfBirth?: Date;
   aadhaarNumber?: string;
   occupationType: MemberOccupationType;

@@ -2,7 +2,10 @@ import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEffect, useRef } from "react";
-import { Animated } from "react-native";
+import { Animated, Platform, StyleSheet, View } from "react-native";
+import { BlurView } from "expo-blur";
+
+import { FloatingTabBar } from "@/components/layout/FloatingTabBar";
 
 function TabIcon({ name, color, focused }: { name: any; color: any; focused: boolean }) {
   const scale = useRef(new Animated.Value(1)).current;
@@ -28,30 +31,58 @@ export default function PGOwnerTabsLayout() {
 
   return (
     <Tabs
+      tabBar={(props) => <FloatingTabBar {...props} fadeColor="rgba(248, 250, 252, 0.95)" />}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: "#2563EB",
         tabBarInactiveTintColor: "#64748B",
         tabBarStyle: {
           position: "absolute",
-          bottom: insets.bottom > 0 ? insets.bottom : 16,
+          bottom: (insets.bottom > 0 ? insets.bottom : 0) + 12,
           left: 16,
           right: 16,
-          height: 68,
+          start: 16,
+          end: 16,
+          height: 64,
           borderRadius: 24,
-          backgroundColor: "rgba(255, 255, 255, 0.98)",
+          backgroundColor: Platform.OS === "android" ? "#FFFFFF" : "transparent",
           borderWidth: 1,
-          borderColor: "#E2E8F0",
-          elevation: 8,
+          borderColor: Platform.OS === "android" ? "#E2E8F0" : "rgba(226, 232, 240, 0.8)",
+          elevation: 10,
           shadowColor: "#0F172A",
-          shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: 0.08,
-          shadowRadius: 10,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.1,
+          shadowRadius: 12,
           paddingTop: 8,
-          paddingBottom: 10,
+          paddingBottom: 8,
         },
+        tabBarBackground: () =>
+          Platform.OS === "ios" ? (
+            <BlurView
+              tint="light"
+              intensity={50}
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  borderRadius: 24,
+                  overflow: "hidden",
+                  backgroundColor: "rgba(255, 255, 255, 0.85)",
+                },
+              ]}
+            />
+          ) : (
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  borderRadius: 24,
+                  backgroundColor: "#FFFFFF",
+                },
+              ]}
+            />
+          ),
         tabBarLabelStyle: {
-          fontFamily: "Inter",
+          fontFamily: Platform.OS === "ios" ? "System" : undefined,
           fontSize: 10,
           fontWeight: "700",
           marginTop: 2,

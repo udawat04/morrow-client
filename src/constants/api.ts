@@ -95,4 +95,8 @@ export const API = {
     BASE: "/api/whatsapp-templates",
     RESET: "/api/whatsapp-templates/reset",
   },
+
+  PLANS: {
+    BASE: "/api/plans",
+  },
 } as const;

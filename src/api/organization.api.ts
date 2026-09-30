@@ -88,6 +88,7 @@ export interface OrganizationPgItem {
   ownerPhone: string;
   gateOpeningTime: string | null;
   gateClosingTime: string | null;
+  securityDepositEnabled?: boolean;
   activeMembers: number;
   totalRooms: number;
   capacity: number;
@@ -125,10 +126,13 @@ export interface CreatePgRequest {
   longitude?: number;
   gateOpeningTime?: string;
   gateClosingTime?: string;
+  rentStartDay?: number;
+  rentEndDay?: number;
   ownerName?: string;
   ownerPhone?: string;
   ownerEmail?: string;
   ownerLivesInPG?: boolean;
+  securityDepositEnabled?: boolean;
   photo?: LocalImage;
 }
 
@@ -165,31 +169,55 @@ export async function getOrganizationPgs(): Promise<OrganizationPgItem[]> {
 }
 
 export async function createOrganizationPg(input: CreatePgRequest): Promise<any> {
-  const formData = new FormData();
-  formData.append("name", input.name);
-  formData.append("address", input.address);
-  if (input.latitude !== undefined) formData.append("latitude", String(input.latitude));
-  if (input.longitude !== undefined) formData.append("longitude", String(input.longitude));
-  if (input.gateOpeningTime) formData.append("gateOpeningTime", input.gateOpeningTime);
-  if (input.gateClosingTime) formData.append("gateClosingTime", input.gateClosingTime);
-  if (input.ownerName) formData.append("ownerName", input.ownerName);
-  if (input.ownerPhone) formData.append("ownerPhone", input.ownerPhone);
-  if (input.ownerEmail) formData.append("ownerEmail", input.ownerEmail);
-  if (input.ownerLivesInPG !== undefined) formData.append("ownerLivesInPG", String(input.ownerLivesInPG));
-
   if (input.photo) {
+    const formData = new FormData();
+    formData.append("name", input.name);
+    formData.append("address", input.address);
+    if (input.latitude !== undefined) formData.append("latitude", String(input.latitude));
+    if (input.longitude !== undefined) formData.append("longitude", String(input.longitude));
+    if (input.gateOpeningTime) formData.append("gateOpeningTime", input.gateOpeningTime);
+    if (input.gateClosingTime) formData.append("gateClosingTime", input.gateClosingTime);
+    if (input.rentStartDay !== undefined) formData.append("rentStartDay", String(input.rentStartDay));
+    if (input.rentEndDay !== undefined) formData.append("rentEndDay", String(input.rentEndDay));
+    if (input.ownerName) formData.append("ownerName", input.ownerName);
+    if (input.ownerPhone) formData.append("ownerPhone", input.ownerPhone);
+    if (input.ownerEmail) formData.append("ownerEmail", input.ownerEmail);
+    if (input.ownerLivesInPG !== undefined) formData.append("ownerLivesInPG", String(input.ownerLivesInPG));
+    formData.append("securityDepositEnabled", String(input.securityDepositEnabled ?? false));
+
     formData.append("photo", {
       uri: input.photo.uri,
       name: input.photo.name,
       type: input.photo.type,
     } as unknown as Blob);
+
+    const response = await apiClient.post<ApiResponse<any>>(
+      API.ORGANIZATIONS.PGS,
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+      },
+    );
+
+    return response.data.data;
   }
 
   const response = await apiClient.post<ApiResponse<any>>(
     API.ORGANIZATIONS.PGS,
-    formData,
     {
-      headers: { "Content-Type": "multipart/form-data" },
+      name: input.name,
+      address: input.address,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      gateOpeningTime: input.gateOpeningTime,
+      gateClosingTime: input.gateClosingTime,
+      rentStartDay: input.rentStartDay,
+      rentEndDay: input.rentEndDay,
+      ownerName: input.ownerName,
+      ownerPhone: input.ownerPhone,
+      ownerEmail: input.ownerEmail,
+      ownerLivesInPG: input.ownerLivesInPG,
+      securityDepositEnabled: input.securityDepositEnabled ?? false,
     },
   );
 
@@ -253,3 +281,18 @@ export async function softDeletePg(pgId: string): Promise<any> {
   );
   return response.data.data;
 }
+
+export async function deactivatePg(pgId: string): Promise<any> {
+  const response = await apiClient.patch<ApiResponse<any>>(
+    `/api/tenants/${pgId}/deactivate`,
+  );
+  return response.data.data;
+}
+
+export async function activatePg(pgId: string): Promise<any> {
+  const response = await apiClient.patch<ApiResponse<any>>(
+    `/api/tenants/${pgId}/activate`,
+  );
+  return response.data.data;
+}
+

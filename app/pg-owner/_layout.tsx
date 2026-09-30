@@ -24,16 +24,25 @@ export default function PGOwnerLayout() {
     <Stack
       screenOptions={{
         headerShown: true,
+        headerBackTitle: "Back",
+        headerBackButtonDisplayMode: "generic",
         headerStyle: {
           backgroundColor: "#FFFFFF",
         },
         headerTintColor: "#0F172A",
-        headerTitleStyle: { fontFamily: "Inter", fontWeight: "700", fontSize: 16 },
+        headerTitleStyle: { fontFamily: "System", fontWeight: "700", fontSize: 16 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: "#F8FAFC" },
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="(tabs)"
+        options={{
+          headerShown: false,
+          title: "Back",
+          headerBackTitle: "Back",
+        }}
+      />
       <Stack.Screen name="rooms/index" options={{ title: "Rooms" }} />
       <Stack.Screen name="rooms/add" options={{ title: "Add Room" }} />
       <Stack.Screen name="rooms/[id]" options={{ title: "Room Details" }} />
@@ -49,6 +58,8 @@ export default function PGOwnerLayout() {
       <Stack.Screen name="rent/[id]" options={{ title: "Rent Details" }} />
       <Stack.Screen name="rent/payment" options={{ title: "Record Payment" }} />
       <Stack.Screen name="rent/payment-history" options={{ title: "Payment History" }} />
+      <Stack.Screen name="rent/month-wise" options={{ title: "Month-wise Rent" }} />
+      <Stack.Screen name="rent/month/[yearMonth]" options={{ title: "Month Details" }} />
       <Stack.Screen name="expenses/index" options={{ title: "Expenses" }} />
       <Stack.Screen name="expenses/add" options={{ title: "Add Expense" }} />
       <Stack.Screen name="expenses/edit" options={{ title: "Edit Expense" }} />

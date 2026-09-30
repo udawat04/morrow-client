@@ -15,8 +15,10 @@ import {
   requestSuperAdminOtp,
   verifySuperAdminOtpAndUpdate,
 } from "../../../src/api/super-admin";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SuperAdminProfileScreen() {
+  const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
 
   // OTP Modal
@@ -102,7 +104,15 @@ export default function SuperAdminProfileScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-parchment" contentContainerClassName="px-5 pt-12 pb-20">
+    <View className="flex-1 bg-parchment" style={{ paddingTop: insets.top }}>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
+      >
       {/* Header */}
       <View className="mb-6">
         <Text className="font-inter font-bold text-xs uppercase tracking-widest text-slate">
@@ -312,5 +322,6 @@ export default function SuperAdminProfileScreen() {
         </View>
       </Modal>
     </ScrollView>
+    </View>
   );
 }

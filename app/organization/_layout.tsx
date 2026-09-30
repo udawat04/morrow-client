@@ -19,12 +19,21 @@ export default function OrganizationLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
+        headerBackTitle: "Back",
+        headerBackButtonDisplayMode: "generic",
         contentStyle: {
           backgroundColor: "#F8FAFC",
         },
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="(tabs)"
+        options={{
+          headerShown: false,
+          title: "Back",
+          headerBackTitle: "Back",
+        }}
+      />
     </Stack>
   );
 }

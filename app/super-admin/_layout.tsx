@@ -5,6 +5,8 @@ export default function SuperAdminLayout() {
     <Stack
       screenOptions={{
         headerShown: true,
+        headerBackTitle: "Back",
+        headerBackButtonDisplayMode: "generic",
 
         headerStyle: {
           backgroundColor: "#FAF7F1",
@@ -13,7 +15,7 @@ export default function SuperAdminLayout() {
         headerTintColor: "#1B2A4C",
 
         headerTitleStyle: {
-          fontFamily: "Inter",
+          fontFamily: "System",
           fontWeight: "600",
         },
 
@@ -28,6 +30,8 @@ export default function SuperAdminLayout() {
         name="(tabs)"
         options={{
           headerShown: false,
+          title: "Back",
+          headerBackTitle: "Back",
         }}
       />
 

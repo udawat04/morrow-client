@@ -243,9 +243,9 @@ export default function ExpenseHistoryScreen() {
 
 const styles = StyleSheet.create({
   historyAmt: {
-    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    fontFamily: "System",
     fontWeight: "700",
     fontSize: 17,
-    color: "#14182A",
+    color: "#0F172A",
   },
 });

@@ -8,8 +8,10 @@ import { AppButton } from "../../src/components/ui/AppButton";
 import { resetPassword } from "../../src/api/auth.api";
 import { resetPasswordSchema } from "../../src/schemas/auth.schemas";
 import { getApiErrorMessage } from "../../src/utils/api-error";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ResetPasswordScreen() {
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ token?: string }>();
   const [serverError, setServerError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -31,7 +33,7 @@ export default function ResetPasswordScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: "#F8FAFC", paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
       <ScrollView
         className="flex-1 bg-app-bg px-6"
@@ -48,7 +50,7 @@ export default function ResetPasswordScreen() {
             <Text className="font-inter font-medium text-sm text-text-secondary">Back</Text>
           </Pressable>
 
-          <View className="bg-white rounded-3xl p-6 border border-card-border shadow-xs">
+          <View className="bg-white rounded-3xl p-6 border border-card-border">
             <Text className="font-fraunces text-2xl font-bold text-text-heading">Reset Password</Text>
             <Text className="font-inter text-xs text-text-secondary mt-1.5 mb-6">
               Choose a new password for your PG management account.

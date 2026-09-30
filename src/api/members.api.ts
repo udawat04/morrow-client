@@ -29,6 +29,8 @@ function buildMemberFormData(input: MemberFormInput): FormData {
   appendValue(formData, "stayMonths", input.stayMonths);
   appendValue(formData, "joiningDate", input.joiningDate);
   appendValue(formData, "monthStartDate", input.monthStartDate);
+  appendValue(formData, "securityDepositAmount", input.securityDepositAmount);
+  appendValue(formData, "securityDepositStatus", input.securityDepositStatus);
 
   if (input.jobDetails) {
     appendValue(formData, "jobDetails[companyName]", input.jobDetails.companyName);

@@ -19,8 +19,10 @@ import {
   deactivateSuperAdminPgForDeletion,
   permanentDeleteSuperAdminPg,
 } from "../../../src/api/super-admin";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SuperAdminPgsScreen() {
+  const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<"PGS" | "DELETIONS">("PGS");
 
   // PGs state
@@ -190,10 +192,14 @@ export default function SuperAdminPgsScreen() {
   const pendingRequestsCount = requests.filter((r) => r.status === "PENDING").length;
 
   return (
-    <View className="flex-1 bg-parchment">
+    <View className="flex-1 bg-parchment" style={{ paddingTop: insets.top }}>
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-5 pt-12 pb-20"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#1B2A4C"]} />}
       >
         {/* Header */}

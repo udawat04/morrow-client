@@ -14,9 +14,11 @@ import {
   type OrganizationDashboardData,
 } from "../../../src/api/organization.api";
 import { useAuth } from "../../../src/auth/auth-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function OrganizationDashboardScreen() {
   const { user, switchPg } = useAuth();
+  const insets = useSafeAreaInsets();
   const [data, setData] = useState<OrganizationDashboardData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -61,11 +63,16 @@ export default function OrganizationDashboardScreen() {
   const usage = data?.usage;
 
   return (
-    <ScrollView
-      className="flex-1 bg-app-bg"
-      contentContainerClassName="px-5 pt-12 pb-20"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#2563EB"]} />}
-    >
+    <View className="flex-1 bg-app-bg" style={{ paddingTop: insets.top }}>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#2563EB"]} />}
+      >
       {/* Top Brand Banner */}
       <View className="flex-row items-center justify-between mb-6">
         <View>
@@ -292,6 +299,7 @@ export default function OrganizationDashboardScreen() {
         </View>
       ) : null}
     </ScrollView>
+    </View>
   );
 }
 

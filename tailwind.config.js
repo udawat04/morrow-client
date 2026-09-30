@@ -62,9 +62,10 @@ module.exports = {
       },
 
       fontFamily: {
-        fraunces: ["Fraunces"],
-        inter: ["Inter"],
-        plex: ["IBMPlexMono"],
+        sans: ["System"],
+        fraunces: ["System"],
+        inter: ["System"],
+        plex: ["System"],
       },
     },
   },

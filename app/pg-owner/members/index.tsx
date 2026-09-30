@@ -245,9 +245,13 @@ export default function MembersListScreen() {
   }
 
   return (
-    <View className="flex-1 bg-bone">
+    <View className="flex-1 bg-bone" style={{ paddingTop: insets.top }}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

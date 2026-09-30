@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   Pressable,
   RefreshControl,
@@ -11,35 +12,53 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
+import * as Location from "expo-location";
 import { router } from "expo-router";
 import {
   getOrganizationPgs,
   createOrganizationPg,
-  requestPgDeletion,
+  softDeletePg,
+  deactivatePg,
+  activatePg,
   type OrganizationPgItem,
 } from "../../../src/api/organization.api";
 import { useAuth } from "../../../src/auth/auth-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useToast } from "../../../src/components/ui/Toast";
+import type { LocalImage } from "../../../src/types/auth.types";
 
 export default function OrganizationPgsScreen() {
   const { switchPg } = useAuth();
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
   const [pgs, setPgs] = useState<OrganizationPgItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Add PG Modal
+  // Add PG Modal State
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
-  const [ownerPhone, setOwnerPhone] = useState("");
+  const [photo, setPhoto] = useState<LocalImage | undefined>();
+  const [latitude, setLatitude] = useState<number | undefined>();
+  const [longitude, setLongitude] = useState<number | undefined>();
+  const [isLocating, setIsLocating] = useState(false);
   const [gateOpeningTime, setGateOpeningTime] = useState("");
   const [gateClosingTime, setGateClosingTime] = useState("");
+  const [rentStartDay, setRentStartDay] = useState("1");
+  const [rentEndDay, setRentEndDay] = useState("5");
+  const [ownerName, setOwnerName] = useState("");
+  const [ownerPhone, setOwnerPhone] = useState("");
+  const [ownerEmail, setOwnerEmail] = useState("");
+  const [ownerLivesInPG, setOwnerLivesInPG] = useState(false);
+  const [securityDepositEnabled, setSecurityDepositEnabled] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Delete Request Modal
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  // Action Confirmation Modal (Delete / Deactivate)
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [selectedPg, setSelectedPg] = useState<OrganizationPgItem | null>(null);
-  const [deleteReason, setDeleteReason] = useState("");
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [isActionPending, setIsActionPending] = useState(false);
 
   const loadPgs = useCallback(async () => {
     try {
@@ -62,9 +81,70 @@ export default function OrganizationPgsScreen() {
     loadPgs();
   };
 
+  const handleAutoDetectLocation = async () => {
+    setIsLocating(true);
+    try {
+      if (!Location || typeof Location.requestForegroundPermissionsAsync !== "function") {
+        toast.show("GPS auto-detect requires a full app build. Please type coordinates manually.", "info");
+        return;
+      }
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        toast.show("Location permission denied. Please enter coordinates manually.", "error");
+        return;
+      }
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setLatitude(Number(loc.coords.latitude.toFixed(6)));
+      setLongitude(Number(loc.coords.longitude.toFixed(6)));
+      toast.show("GPS coordinates auto-detected!", "success");
+    } catch {
+      toast.show("Could not fetch current GPS location. Please enter manually.", "error");
+    } finally {
+      setIsLocating(false);
+    }
+  };
+
+  const pickPhoto = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      toast.show("Please allow photo access to upload branch photo.", "error");
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.85,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    setPhoto({
+      uri: asset.uri,
+      name: asset.fileName ?? `pg-${Date.now()}.jpg`,
+      type: asset.mimeType ?? "image/jpeg",
+    });
+  };
+
+  const resetAddForm = () => {
+    setName("");
+    setAddress("");
+    setPhoto(undefined);
+    setLatitude(undefined);
+    setLongitude(undefined);
+    setGateOpeningTime("");
+    setGateClosingTime("");
+    setRentStartDay("1");
+    setRentEndDay("5");
+    setOwnerName("");
+    setOwnerPhone("");
+    setOwnerEmail("");
+    setOwnerLivesInPG(false);
+    setSecurityDepositEnabled(false);
+  };
+
   const handleCreatePg = async () => {
     if (!name.trim() || !address.trim()) {
-      Alert.alert("Required Fields", "Please provide a PG name and address.");
+      toast.show("Please provide a PG name and address.", "error");
       return;
     }
 
@@ -73,60 +153,74 @@ export default function OrganizationPgsScreen() {
       await createOrganizationPg({
         name: name.trim(),
         address: address.trim(),
-        ownerPhone: ownerPhone.trim() || undefined,
+        latitude,
+        longitude,
         gateOpeningTime: gateOpeningTime.trim() || undefined,
         gateClosingTime: gateClosingTime.trim() || undefined,
+        rentStartDay: rentStartDay ? Number(rentStartDay) : 1,
+        rentEndDay: rentEndDay ? Number(rentEndDay) : 5,
+        ownerName: ownerName.trim() || undefined,
+        ownerPhone: ownerPhone.trim() || undefined,
+        ownerEmail: ownerEmail.trim() || undefined,
+        ownerLivesInPG,
+        securityDepositEnabled,
+        photo,
       });
-      Alert.alert("Property Added", `'${name}' has been successfully added to your organization.`);
+      toast.show(`'${name}' has been successfully added to your organization!`, "success");
       setAddModalOpen(false);
-      setName("");
-      setAddress("");
-      setOwnerPhone("");
-      setGateOpeningTime("");
-      setGateClosingTime("");
+      resetAddForm();
       loadPgs();
     } catch (err: any) {
-      Alert.alert("Unable to Add PG", err?.response?.data?.message || "Check your subscription limits or network connection.");
+      toast.show(
+        err?.response?.data?.message || "Check your subscription limits or network connection.",
+        "error",
+      );
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleRequestDeletion = async () => {
+  const handleConfirmAction = async () => {
     if (!selectedPg) return;
-    if (!deleteReason.trim() || deleteReason.trim().length < 5) {
-      Alert.alert("Reason Required", "Please provide a detailed reason for requesting deletion.");
-      return;
-    }
-
-    setIsDeleting(true);
+    const hasManager = Boolean(selectedPg.managers && selectedPg.managers.length > 0);
+    setIsActionPending(true);
     try {
-      await requestPgDeletion(selectedPg.id, deleteReason.trim());
-      Alert.alert(
-        "Deletion Requested",
-        "Your deletion request has been submitted to the Super Admin. The property will remain active until approved and deactivated.",
-      );
-      setDeleteModalOpen(false);
+      if (selectedPg.status === "DEACTIVATED") {
+        await activatePg(selectedPg.id);
+        toast.show(`'${selectedPg.name}' has been reactivated!`, "success");
+      } else if (hasManager) {
+        // PG has manager -> Deactivate PG directly without affecting organization
+        await deactivatePg(selectedPg.id);
+        toast.show(`'${selectedPg.name}' has been deactivated. Manager access is suspended.`, "info");
+      } else {
+        // PG has no manager -> Soft delete PG directly without affecting organization
+        await softDeletePg(selectedPg.id);
+        toast.show(`'${selectedPg.name}' has been deleted from your organization.`, "success");
+      }
+      setConfirmModalOpen(false);
       setSelectedPg(null);
-      setDeleteReason("");
       loadPgs();
     } catch (err: any) {
-      Alert.alert("Request Failed", err?.response?.data?.message || "Failed to submit deletion request.");
+      toast.show(err?.response?.data?.message || "Failed to complete action.", "error");
     } finally {
-      setIsDeleting(false);
+      setIsActionPending(false);
     }
   };
 
   const managePg = (pg: OrganizationPgItem) => {
-    switchPg(pg.id, pg.name);
+    switchPg(pg.id, pg.name, pg.securityDepositEnabled ?? false);
     router.push("/pg-owner");
   };
 
   return (
-    <View className="flex-1 bg-app-bg">
+    <View className="flex-1 bg-app-bg" style={{ paddingTop: insets.top }}>
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-5 pt-12 pb-20"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#2563EB"]} />}
       >
         {/* Header */}
@@ -197,7 +291,7 @@ export default function OrganizationPgsScreen() {
                 </View>
 
                 {/* Deletion Request Status Banner */}
-                {pg.pendingDeletionRequest ? (
+                {pg.pendingDeletionRequest && pg.pendingDeletionRequest.status === "PENDING" ? (
                   <View className="bg-rose-soft rounded-2xl p-3 border border-rose/20 mb-4 flex-row items-center gap-2">
                     <Ionicons name="warning-outline" size={18} color="#DC2626" />
                     <View className="flex-1">
@@ -235,24 +329,27 @@ export default function OrganizationPgsScreen() {
                 <View className="flex-row gap-2">
                   <Pressable
                     onPress={() => managePg(pg)}
-                    className="flex-1 h-11 rounded-2xl bg-brand-blue active:bg-brand-blue-hover items-center justify-center flex-row gap-2 shadow-xs"
+                    className="flex-1 h-11 rounded-2xl bg-brand-blue active:bg-brand-blue-hover items-center justify-center flex-row gap-2"
                   >
                     <Text className="font-inter font-semibold text-xs text-white">Switch & Manage</Text>
                     <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
                   </Pressable>
 
-                  {!pg.pendingDeletionRequest && pg.status !== "DEACTIVATED" ? (
+                  {/* All deactivate/delete actions are rendered as Delete button */}
+                  {pg.status !== "DELETED" && (
                     <Pressable
                       onPress={() => {
                         setSelectedPg(pg);
-                        setDeleteReason("");
-                        setDeleteModalOpen(true);
+                        setConfirmModalOpen(true);
                       }}
-                      className="w-11 h-11 rounded-2xl bg-rose-soft border border-rose/20 items-center justify-center"
+                      className="px-3.5 h-11 rounded-2xl bg-rose-soft border border-rose/20 items-center justify-center flex-row gap-1.5 active:opacity-75"
                     >
-                      <Ionicons name="trash-outline" size={18} color="#DC2626" />
+                      <Ionicons name="trash-outline" size={16} color="#DC2626" />
+                      <Text className="font-inter font-bold text-xs text-rose">
+                        {pg.status === "DEACTIVATED" ? "Reactivate" : "Delete"}
+                      </Text>
                     </Pressable>
-                  ) : null}
+                  )}
                 </View>
               </View>
             ))}
@@ -261,21 +358,27 @@ export default function OrganizationPgsScreen() {
       </ScrollView>
 
       {/* Add PG Modal */}
-      <Modal visible={addModalOpen} animationType="slide" transparent>
-        <View className="flex-1 bg-black/40 justify-end">
-          <View className="bg-white rounded-t-3xl p-6 max-h-[85%] border-t border-card-border">
+      <Modal visible={addModalOpen} animationType="slide" transparent onRequestClose={() => setAddModalOpen(false)}>
+        <View className="flex-1 bg-black/50 justify-end">
+          <View className="bg-white rounded-t-3xl p-6 max-h-[90%] border-t border-card-border">
             <View className="flex-row items-center justify-between mb-4">
-              <Text className="font-fraunces text-2xl font-bold text-text-heading">Add New Property</Text>
+              <View>
+                <Text className="font-fraunces text-2xl font-bold text-text-heading">Add New PG Branch</Text>
+                <Text className="font-inter text-xs text-text-secondary mt-0.5">
+                  Configure branch details, timings, and location
+                </Text>
+              </View>
               <Pressable
                 onPress={() => setAddModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate/10 items-center justify-center"
+                className="w-8 h-8 rounded-full bg-slate/10 items-center justify-center active:opacity-70"
               >
                 <Ionicons name="close" size={20} color="#0F172A" />
               </Pressable>
             </View>
 
-            <ScrollView className="mb-4">
-              <Text className="font-inter font-semibold text-text-heading text-xs mb-1">PG Name *</Text>
+            <ScrollView className="mb-4" showsVerticalScrollIndicator={false}>
+              {/* Branch Name & Address */}
+              <Text className="font-inter font-semibold text-text-heading text-xs mb-1">PG Branch Name *</Text>
               <TextInput
                 placeholder="e.g. Royal Stays - Campus Branch"
                 placeholderTextColor="#94A3B8"
@@ -284,9 +387,9 @@ export default function OrganizationPgsScreen() {
                 className="bg-white rounded-xl border border-card-border px-3.5 py-2.5 font-inter text-text-heading text-sm mb-3"
               />
 
-              <Text className="font-inter font-semibold text-text-heading text-xs mb-1">Address *</Text>
+              <Text className="font-inter font-semibold text-text-heading text-xs mb-1">Full Property Address *</Text>
               <TextInput
-                placeholder="Full street address, city, pin code"
+                placeholder="Street address, landmark, area & city"
                 placeholderTextColor="#94A3B8"
                 value={address}
                 onChangeText={setAddress}
@@ -295,21 +398,87 @@ export default function OrganizationPgsScreen() {
                 textAlignVertical="top"
               />
 
-              <Text className="font-inter font-semibold text-text-heading text-xs mb-1">Property Phone (Optional)</Text>
-              <TextInput
-                placeholder="Phone for on-site inquiries"
-                placeholderTextColor="#94A3B8"
-                value={ownerPhone}
-                onChangeText={setOwnerPhone}
-                keyboardType="phone-pad"
-                className="bg-white rounded-xl border border-card-border px-3.5 py-2.5 font-inter text-text-heading text-sm mb-3"
-              />
+              {/* Property Photo */}
+              <Text className="font-inter font-semibold text-text-heading text-xs mb-1">Branch Photo (Optional)</Text>
+              <Pressable
+                onPress={pickPhoto}
+                className="rounded-xl border border-card-border bg-slate/5 overflow-hidden mb-3 active:opacity-80"
+              >
+                {photo ? (
+                  <View className="relative">
+                    <Image source={{ uri: photo.uri }} className="h-32 w-full" resizeMode="cover" />
+                    <Pressable
+                      onPress={() => setPhoto(undefined)}
+                      className="absolute top-2 right-2 bg-black/60 px-2.5 py-1 rounded-full flex-row items-center"
+                    >
+                      <Ionicons name="trash-outline" size={13} color="#FFF" />
+                      <Text className="text-white text-[11px] font-inter ml-1">Remove</Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <View className="h-20 items-center justify-center border-dashed border border-slate/30 rounded-xl">
+                    <Ionicons name="camera-outline" size={20} color="#64748B" />
+                    <Text className="font-inter font-semibold text-xs text-text-heading mt-1">Upload Photo</Text>
+                  </View>
+                )}
+              </Pressable>
 
-              <View className="flex-row gap-3 mb-4">
+              {/* GPS Coordinates with Auto-detect */}
+              <View className="p-3 bg-slate/5 rounded-2xl border border-card-border mb-3">
+                <View className="flex-row items-center justify-between mb-1.5">
+                  <View className="flex-row items-center">
+                    <Ionicons name="location" size={15} color="#1B2A4C" />
+                    <Text className="font-inter font-semibold text-xs text-text-heading ml-1">
+                      GPS Coordinates
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={handleAutoDetectLocation}
+                    disabled={isLocating}
+                    className="flex-row items-center bg-brand-blue/10 px-2.5 py-1 rounded-lg border border-brand-blue/30 active:opacity-75"
+                  >
+                    {isLocating ? (
+                      <ActivityIndicator size="small" color="#2563EB" />
+                    ) : (
+                      <>
+                        <Ionicons name="navigate" size={12} color="#2563EB" />
+                        <Text className="font-inter font-semibold text-[11px] text-brand-blue ml-1">
+                          Auto-Detect GPS
+                        </Text>
+                      </>
+                    )}
+                  </Pressable>
+                </View>
+                <View className="flex-row gap-2">
+                  <View className="flex-1">
+                    <TextInput
+                      placeholder="Latitude"
+                      placeholderTextColor="#94A3B8"
+                      value={latitude !== undefined ? String(latitude) : ""}
+                      onChangeText={(t) => setLatitude(t ? Number(t) : undefined)}
+                      keyboardType="decimal-pad"
+                      className="bg-white rounded-lg border border-card-border px-2.5 py-2 font-inter text-xs text-text-heading"
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <TextInput
+                      placeholder="Longitude"
+                      placeholderTextColor="#94A3B8"
+                      value={longitude !== undefined ? String(longitude) : ""}
+                      onChangeText={(t) => setLongitude(t ? Number(t) : undefined)}
+                      keyboardType="decimal-pad"
+                      className="bg-white rounded-lg border border-card-border px-2.5 py-2 font-inter text-xs text-text-heading"
+                    />
+                  </View>
+                </View>
+              </View>
+
+              {/* Gate Timings */}
+              <View className="flex-row gap-3 mb-3">
                 <View className="flex-1">
                   <Text className="font-inter font-semibold text-text-heading text-xs mb-1">Gate Opens</Text>
                   <TextInput
-                    placeholder="06:00"
+                    placeholder="06:00 AM"
                     placeholderTextColor="#94A3B8"
                     value={gateOpeningTime}
                     onChangeText={setGateOpeningTime}
@@ -319,7 +488,7 @@ export default function OrganizationPgsScreen() {
                 <View className="flex-1">
                   <Text className="font-inter font-semibold text-text-heading text-xs mb-1">Gate Closes</Text>
                   <TextInput
-                    placeholder="22:30"
+                    placeholder="10:30 PM"
                     placeholderTextColor="#94A3B8"
                     value={gateClosingTime}
                     onChangeText={setGateClosingTime}
@@ -328,10 +497,149 @@ export default function OrganizationPgsScreen() {
                 </View>
               </View>
 
+              {/* Rent Cycle Window */}
+              <View className="p-3 bg-slate/5 rounded-2xl border border-card-border mb-3">
+                <View className="flex-row items-center mb-1">
+                  <Ionicons name="calendar-outline" size={15} color="#1B2A4C" />
+                  <Text className="font-inter font-semibold text-xs text-text-heading ml-1">
+                    Monthly Rent Payment Window
+                  </Text>
+                </View>
+                <View className="flex-row gap-2 mt-1">
+                  <View className="flex-1">
+                    <Text className="font-inter text-[10px] text-text-muted mb-0.5">Start Day (1-31)</Text>
+                    <TextInput
+                      placeholder="1"
+                      placeholderTextColor="#94A3B8"
+                      value={rentStartDay}
+                      onChangeText={setRentStartDay}
+                      keyboardType="number-pad"
+                      className="bg-white rounded-lg border border-card-border px-2.5 py-2 font-inter text-xs text-text-heading"
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="font-inter text-[10px] text-text-muted mb-0.5">End Day (1-31)</Text>
+                    <TextInput
+                      placeholder="5"
+                      placeholderTextColor="#94A3B8"
+                      value={rentEndDay}
+                      onChangeText={setRentEndDay}
+                      keyboardType="number-pad"
+                      className="bg-white rounded-lg border border-card-border px-2.5 py-2 font-inter text-xs text-text-heading"
+                    />
+                  </View>
+                </View>
+              </View>
+
+              {/* Branch Caretaker / Manager Info */}
+              <View className="p-3 bg-slate/5 rounded-2xl border border-card-border mb-3">
+                <View className="flex-row items-center mb-2">
+                  <Ionicons name="person-outline" size={15} color="#1B2A4C" />
+                  <Text className="font-inter font-semibold text-xs text-text-heading ml-1">
+                    Branch Caretaker / Contact (Optional)
+                  </Text>
+                </View>
+                <TextInput
+                  placeholder="Caretaker full name"
+                  placeholderTextColor="#94A3B8"
+                  value={ownerName}
+                  onChangeText={setOwnerName}
+                  className="bg-white rounded-lg border border-card-border px-2.5 py-2 font-inter text-xs text-text-heading mb-2"
+                />
+                <View className="flex-row gap-2 mb-2">
+                  <TextInput
+                    placeholder="Phone number"
+                    placeholderTextColor="#94A3B8"
+                    value={ownerPhone}
+                    onChangeText={setOwnerPhone}
+                    keyboardType="phone-pad"
+                    className="flex-1 bg-white rounded-lg border border-card-border px-2.5 py-2 font-inter text-xs text-text-heading"
+                  />
+                  <TextInput
+                    placeholder="Email address"
+                    placeholderTextColor="#94A3B8"
+                    value={ownerEmail}
+                    onChangeText={setOwnerEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    className="flex-1 bg-white rounded-lg border border-card-border px-2.5 py-2 font-inter text-xs text-text-heading"
+                  />
+                </View>
+                <View className="flex-row items-center justify-between pt-1">
+                  <Text className="font-inter text-xs text-text-secondary">Caretaker lives on premises?</Text>
+                  <View className="flex-row gap-1.5">
+                    <Pressable
+                      onPress={() => setOwnerLivesInPG(true)}
+                      className={`px-3 py-1 rounded-lg border ${
+                        ownerLivesInPG ? "bg-brand-blue border-brand-blue" : "bg-white border-card-border"
+                      }`}
+                    >
+                      <Text className={`font-inter text-xs ${ownerLivesInPG ? "text-white font-semibold" : "text-text-heading"}`}>
+                        Yes
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => setOwnerLivesInPG(false)}
+                      className={`px-3 py-1 rounded-lg border ${
+                        !ownerLivesInPG ? "bg-brand-blue border-brand-blue" : "bg-white border-card-border"
+                      }`}
+                    >
+                      <Text className={`font-inter text-xs ${!ownerLivesInPG ? "text-white font-semibold" : "text-text-heading"}`}>
+                        No
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+
+              {/* Security Deposit Toggle */}
+              <View className="mb-4 bg-slate/5 p-3 rounded-2xl border border-card-border">
+                <Text className="font-inter font-semibold text-text-heading text-xs mb-1">
+                  Security Deposit Tracking
+                </Text>
+                <Text className="font-inter text-[11px] text-text-muted mb-2.5">
+                  Track deposit amounts and collection status for members of this PG.
+                </Text>
+                <View className="flex-row gap-2">
+                  <Pressable
+                    onPress={() => setSecurityDepositEnabled(true)}
+                    className={`flex-1 py-2 rounded-xl items-center border ${
+                      securityDepositEnabled
+                        ? "bg-brand-blue border-brand-blue"
+                        : "bg-white border-card-border"
+                    }`}
+                  >
+                    <Text
+                      className={`font-inter text-xs font-semibold ${
+                        securityDepositEnabled ? "text-white" : "text-text-heading"
+                      }`}
+                    >
+                      Enabled
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setSecurityDepositEnabled(false)}
+                    className={`flex-1 py-2 rounded-xl items-center border ${
+                      !securityDepositEnabled
+                        ? "bg-brand-blue border-brand-blue"
+                        : "bg-white border-card-border"
+                    }`}
+                  >
+                    <Text
+                      className={`font-inter text-xs font-semibold ${
+                        !securityDepositEnabled ? "text-white" : "text-text-heading"
+                      }`}
+                    >
+                      Disabled
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+
               <Pressable
                 disabled={isSaving}
                 onPress={handleCreatePg}
-                className="h-12 rounded-2xl bg-brand-blue active:bg-brand-blue-hover items-center justify-center shadow-xs"
+                className="h-12 rounded-2xl bg-brand-blue active:bg-brand-blue-hover items-center justify-center shadow-xs mb-4"
               >
                 {isSaving ? (
                   <ActivityIndicator color="#FFFFFF" />
@@ -344,49 +652,69 @@ export default function OrganizationPgsScreen() {
         </View>
       </Modal>
 
-      {/* Delete Request Modal */}
-      <Modal visible={deleteModalOpen} animationType="slide" transparent>
-        <View className="flex-1 bg-black/40 justify-end">
-          <View className="bg-white rounded-t-3xl p-6 border-t border-card-border">
-            <View className="flex-row items-center gap-2 mb-2">
-              <Ionicons name="trash-outline" size={22} color="#DC2626" />
-              <Text className="font-fraunces text-2xl font-bold text-rose">Request PG Deletion</Text>
+      {/* Delete / Deactivate Confirmation Modal */}
+      <Modal visible={confirmModalOpen} animationType="fade" transparent onRequestClose={() => setConfirmModalOpen(false)}>
+        <View className="flex-1 bg-black/60 items-center justify-center p-5">
+          <View className="bg-white w-full max-w-sm rounded-3xl p-6 border border-card-border shadow-xl">
+            <View className="w-12 h-12 rounded-2xl bg-rose-soft items-center justify-center self-center mb-4">
+              <Ionicons name="alert-circle-outline" size={26} color="#DC2626" />
             </View>
 
-            <Text className="font-inter text-text-secondary text-xs mb-4">
-              Submit a formal deletion request for <Text className="font-bold text-text-heading">{selectedPg?.name}</Text>.
-              A Super Admin will review your request before permanently removing the property.
+            <Text className="font-fraunces text-xl font-bold text-text-heading text-center mb-2">
+              {selectedPg?.status === "DEACTIVATED"
+                ? "Reactivate Property"
+                : selectedPg?.managers && selectedPg.managers.length > 0
+                ? "Deactivate Property"
+                : "Delete Property"}
             </Text>
 
-            <Text className="font-inter font-semibold text-text-heading text-xs mb-1.5">Reason for Deletion *</Text>
-            <TextInput
-              placeholder="e.g. Lease expired / Property sold / Merging with another branch"
-              placeholderTextColor="#94A3B8"
-              value={deleteReason}
-              onChangeText={setDeleteReason}
-              multiline
-              numberOfLines={3}
-              className="bg-white rounded-xl border border-card-border p-3.5 font-inter text-text-heading text-sm min-h-[90px] mb-4"
-              textAlignVertical="top"
-            />
+            <Text className="font-inter text-xs text-text-secondary text-center leading-relaxed mb-5">
+              {selectedPg?.status === "DEACTIVATED" ? (
+                <>Reactivate <Text className="font-bold text-text-heading">{selectedPg?.name}</Text> to resume normal operations.</>
+              ) : selectedPg?.managers && selectedPg.managers.length > 0 ? (
+                <>
+                  <Text className="font-bold text-text-heading">{selectedPg?.name}</Text> has{" "}
+                  <Text className="font-bold text-rose">{selectedPg.managers.length} manager(s)</Text> assigned (
+                  {selectedPg.managers.map((m) => m.name).join(", ")}).
+                  {"\n\n"}
+                  Deactivating this PG will suspend branch operations and pause manager logins. It will <Text className="font-bold text-text-heading">NOT</Text> affect your organization account.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to delete <Text className="font-bold text-text-heading">{selectedPg?.name}</Text>?
+                  {"\n\n"}
+                  This property has no managers assigned and will be removed from your active properties. This will <Text className="font-bold text-text-heading">NOT</Text> affect your organization account.
+                </>
+              )}
+            </Text>
 
-            <View className="flex-row gap-3">
+            <View className="flex-row gap-2.5">
               <Pressable
-                onPress={() => setDeleteModalOpen(false)}
-                className="flex-1 h-12 rounded-xl bg-white border border-card-border items-center justify-center"
+                onPress={() => {
+                  setConfirmModalOpen(false);
+                  setSelectedPg(null);
+                }}
+                disabled={isActionPending}
+                className="flex-1 h-12 rounded-xl bg-white border border-card-border items-center justify-center active:opacity-70"
               >
-                <Text className="font-inter font-semibold text-sm text-text-heading">Cancel</Text>
+                <Text className="font-inter font-semibold text-xs text-text-heading">Cancel</Text>
               </Pressable>
 
               <Pressable
-                disabled={isDeleting}
-                onPress={handleRequestDeletion}
-                className="flex-1 h-12 rounded-xl bg-rose items-center justify-center shadow-xs"
+                onPress={handleConfirmAction}
+                disabled={isActionPending}
+                className="flex-1 h-12 rounded-xl bg-rose items-center justify-center active:opacity-90 flex-row gap-1.5"
               >
-                {isDeleting ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                {isActionPending ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
                 ) : (
-                  <Text className="font-inter font-bold text-sm text-white">Submit Request</Text>
+                  <Text className="font-inter font-bold text-xs text-white">
+                    {selectedPg?.status === "DEACTIVATED"
+                      ? "Yes, Reactivate"
+                      : selectedPg?.managers && selectedPg.managers.length > 0
+                      ? "Yes, Deactivate"
+                      : "Yes, Delete"}
+                  </Text>
                 )}
               </Pressable>
             </View>

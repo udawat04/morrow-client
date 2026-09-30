@@ -24,8 +24,8 @@ export function AnimatedSplashScreen({ onAnimationEnd }: AnimatedSplashScreenPro
   const backgroundColor = isDark ? "#1B2A4C" : "#FAF7F1";
 
   const logoSource = isDark
-    ? require("../../assets/images/morrow-dark-logo.png")
-    : require("../../assets/images/morrow-light-logo.png");
+    ? require("../../assets/images/quickpg-dark-logo.png")
+    : require("../../assets/images/quickpg-light-logo.png");
 
   useEffect(() => {
     // 1. Fade and scale in the logo

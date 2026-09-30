@@ -8,8 +8,10 @@ import { AppButton } from "../../src/components/ui/AppButton";
 import { forgotPassword } from "../../src/api/auth.api";
 import { forgotPasswordSchema } from "../../src/schemas/auth.schemas";
 import { getApiErrorMessage } from "../../src/utils/api-error";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ForgotPasswordScreen() {
+  const insets = useSafeAreaInsets();
   const [serverError, setServerError] = useState("");
   const [sent, setSent] = useState(false);
   const { control, handleSubmit, formState: { errors, isSubmitting } } = useForm({
@@ -30,7 +32,7 @@ export default function ForgotPasswordScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: "#F8FAFC", paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
       <ScrollView
         className="flex-1 bg-app-bg px-6"
@@ -47,7 +49,7 @@ export default function ForgotPasswordScreen() {
             <Text className="font-inter font-medium text-sm text-text-secondary">Back</Text>
           </Pressable>
 
-          <View className="bg-white rounded-3xl p-6 border border-card-border shadow-xs">
+          <View className="bg-white rounded-3xl p-6 border border-card-border">
             <Text className="font-fraunces text-2xl font-bold text-text-heading">Forgot password</Text>
             <Text className="font-inter text-xs text-text-secondary mt-1.5 mb-6">
               Enter your account email and we will send reset instructions if the account exists.

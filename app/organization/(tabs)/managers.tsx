@@ -19,8 +19,10 @@ import {
   type OrganizationManagerItem,
   type OrganizationPgItem,
 } from "../../../src/api/organization.api";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function OrganizationManagersScreen() {
+  const insets = useSafeAreaInsets();
   const [managers, setManagers] = useState<OrganizationManagerItem[]>([]);
   const [pgs, setPgs] = useState<OrganizationPgItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -126,10 +128,14 @@ export default function OrganizationManagersScreen() {
   };
 
   return (
-    <View className="flex-1 bg-app-bg">
+    <View className="flex-1 bg-app-bg" style={{ paddingTop: insets.top }}>
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-5 pt-12 pb-20"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#2563EB"]} />}
       >
         {/* Header */}

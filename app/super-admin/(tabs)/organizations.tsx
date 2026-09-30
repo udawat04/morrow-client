@@ -16,8 +16,10 @@ import {
   getSuperAdminOrganizationById,
   updateSuperAdminOrganizationStatus,
 } from "../../../src/api/super-admin";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SuperAdminOrganizationsScreen() {
+  const insets = useSafeAreaInsets();
   const [organizations, setOrganizations] = useState<any[]>([]);
   const [pagination, setPagination] = useState<any>(null);
   const [page, setPage] = useState(1);
@@ -100,10 +102,14 @@ export default function SuperAdminOrganizationsScreen() {
   };
 
   return (
-    <View className="flex-1 bg-parchment">
+    <View className="flex-1 bg-parchment" style={{ paddingTop: insets.top }}>
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-5 pt-12 pb-20"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#1B2A4C"]} />}
       >
         {/* Title */}

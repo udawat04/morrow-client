@@ -8,8 +8,11 @@ import { useAuth } from "../../src/auth/auth-context";
 import { getApiErrorMessage } from "../../src/utils/api-error";
 import { loginSchema, type LoginFormValues } from "../../src/schemas/auth.schemas";
 import { useState, useRef } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useToast } from "../../src/components/ui/Toast";
 
 export default function LoginScreen() {
+  const insets = useSafeAreaInsets();
   const { login } = useAuth();
   const [serverError, setServerError] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -20,26 +23,30 @@ export default function LoginScreen() {
     defaultValues: { email: "", password: "" },
   });
 
+  const toast = useToast();
+
   const submit = handleSubmit(async (values) => {
     setServerError("");
     try {
       await login({ email: values.email.trim(), password: values.password });
+      toast.show("Signed in successfully!", "success");
       router.replace("/");
     } catch (error: any) {
-      console.log(error);
-      setServerError(`${error?.message} | status: ${error?.response?.status} | code: ${error?.code}`);
+      const msg = getApiErrorMessage(error, "Invalid email or password. Please try again.");
+      setServerError(msg);
+      toast.show(msg, "error");
     }
   });
 
   const colorScheme = useColorScheme();
   const logoSource = colorScheme === "dark"
-    ? require("../../assets/images/morrow-dark-app-icon.png")
-    : require("../../assets/images/morrow-ligh-app-icon.png");
+    ? require("../../assets/images/quickpg-dark-app-icon.png")
+    : require("../../assets/images/quickpg-light-app-icon.png");
 
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: "#F8FAFC", paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
       <ScrollView
         className="flex-1 bg-app-bg px-6"
@@ -54,13 +61,13 @@ export default function LoginScreen() {
               className="h-24 w-56 mb-3"
               resizeMode="contain"
             />
-            <Text className="font-fraunces text-3xl font-bold text-text-heading">Morrow</Text>
+            <Text className="font-fraunces text-3xl font-bold text-text-heading">Quick PG</Text>
             <Text className="font-inter text-sm text-text-secondary mt-1 text-center">
               Property & Multi-PG Management
             </Text>
           </View>
 
-          <View className="bg-white rounded-3xl p-6 border border-card-border shadow-xs">
+          <View className="bg-white rounded-3xl p-6 border border-card-border">
             <Field
               control={control}
               name="email"

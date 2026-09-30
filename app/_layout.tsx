@@ -12,7 +12,13 @@ import { QueryProvider } from "../src/providers/query-provider";
 import { ToastProvider } from "../src/components/ui/Toast";
 import { AnimatedSplashScreen } from "../src/components/AnimatedSplashScreen";
 import * as Updates from "expo-updates";
+import { configureReanimatedLogger, ReanimatedLogLevel } from "react-native-reanimated";
 import "../global.css";
+
+configureReanimatedLogger({
+  level: ReanimatedLogLevel.warn,
+  strict: false,
+});
 
 void SplashScreen.preventAutoHideAsync();
 

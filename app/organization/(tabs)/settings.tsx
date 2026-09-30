@@ -8,13 +8,44 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../../src/auth/auth-context";
 import { getCurrentOrganization } from "../../../src/api/organization.api";
 
 export default function OrganizationSettingsScreen() {
+  const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
   const [org, setOrg] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isDeactivating, setIsDeactivating] = useState(false);
+
+  const confirmDeactivate = () => {
+    Alert.alert(
+      "Deactivate Organization Account",
+      "Are you sure you want to deactivate your entire organization account? This will deactivate all branches, managers, and members. (To manage/delete an individual PG, go to the Properties tab).",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Deactivate Organization", style: "destructive", onPress: handleDeactivate },
+      ]
+    );
+  };
+
+  const handleDeactivate = async () => {
+    setIsDeactivating(true);
+    try {
+      const { deactivateAccount } = require("../../../src/api/auth.api");
+      await deactivateAccount();
+      Alert.alert(
+        "Account Deactivated",
+        "Your organization account has been successfully deactivated.",
+      );
+      await logout();
+    } catch (err: any) {
+      Alert.alert("Deactivation Failed", err?.response?.data?.message || "Failed to deactivate account.");
+    } finally {
+      setIsDeactivating(false);
+    }
+  };
 
   useEffect(() => {
     getCurrentOrganization()
@@ -24,7 +55,15 @@ export default function OrganizationSettingsScreen() {
   }, []);
 
   return (
-    <ScrollView className="flex-1 bg-app-bg" contentContainerClassName="px-5 pt-12 pb-20">
+    <View className="flex-1 bg-app-bg" style={{ paddingTop: insets.top }}>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
+      >
       {/* Header */}
       <View className="mb-6">
         <Text className="font-inter font-bold text-xs uppercase tracking-widest text-text-secondary">
@@ -96,6 +135,22 @@ export default function OrganizationSettingsScreen() {
             </View>
           </View>
 
+          {/* Deactivate Account */}
+          <Pressable
+            onPress={confirmDeactivate}
+            disabled={isDeactivating}
+            className="h-14 rounded-2xl bg-white border border-rose/30 items-center justify-center flex-row gap-2 active:opacity-75 mb-4"
+          >
+            {isDeactivating ? (
+              <ActivityIndicator color="#DC2626" />
+            ) : (
+              <>
+                <Ionicons name="trash-outline" size={20} color="#DC2626" />
+                <Text className="font-inter font-bold text-sm text-rose">Deactivate Entire Organization Account</Text>
+              </>
+            )}
+          </Pressable>
+
           {/* Logout */}
           <Pressable
             onPress={logout}
@@ -107,5 +162,6 @@ export default function OrganizationSettingsScreen() {
         </>
       )}
     </ScrollView>
+    </View>
   );
 }

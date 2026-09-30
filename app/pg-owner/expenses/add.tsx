@@ -313,22 +313,22 @@ export default function AddExpenseScreen() {
 
 const styles = StyleSheet.create({
   itemNumText: {
-    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    fontFamily: "System",
     fontSize: 11,
     fontWeight: "700",
-    color: "#A9782E",
+    color: "#2563EB",
     letterSpacing: 0.5,
   },
   formLabel: {
     fontFamily: "System",
     fontSize: 12,
     fontWeight: "600",
-    color: "#14182A",
+    color: "#0F172A",
     marginBottom: 6,
     marginTop: 6,
   },
   monoInput: {
-    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    fontFamily: "System",
     fontWeight: "600",
   },
   catChip: {
@@ -336,21 +336,21 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 9,
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: "#E2E8F0",
     backgroundColor: "#FFFFFF",
   },
   catChipActive: {
-    backgroundColor: "#F1E4CB",
-    borderColor: "#A9782E",
+    backgroundColor: "#EFF6FF",
+    borderColor: "#2563EB",
   },
   catChipText: {
     fontFamily: "System",
     fontSize: 11.5,
     fontWeight: "600",
-    color: "#3C4257",
+    color: "#334155",
   },
   catChipTextActive: {
-    color: "#A9782E",
+    color: "#2563EB",
   },
   addButton: {
     width: "100%",
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     fontFamily: "System",
     fontSize: 13,
     fontWeight: "700",
-    color: "#A9782E",
+    color: "#2563EB",
   },
   saveBar: {
     position: "absolute",
@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: "rgba(255, 255, 255, 0.94)",
     borderTopWidth: 1,
-    borderTopColor: "#E6E3DC",
+    borderTopColor: "#E2E8F0",
     paddingHorizontal: 20,
     paddingTop: 14,
     paddingBottom: Platform.OS === "ios" ? 28 : 20,
@@ -386,15 +386,15 @@ const styles = StyleSheet.create({
   },
   saveBarLabel: {
     fontSize: 10,
-    color: "#8A8776",
+    color: "#64748B",
     fontWeight: "700",
     textTransform: "uppercase",
   },
   saveBarVal: {
-    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    fontFamily: "System",
     fontWeight: "700",
     fontSize: 20,
-    color: "#14182A",
+    color: "#0F172A",
     marginTop: 2,
   },
   itemPayBtn: {

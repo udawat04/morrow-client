@@ -30,7 +30,8 @@ export default function OccupancyBreakdownScreen() {
   const insets = useSafeAreaInsets();
 
   return (
-    <ScrollView className="flex-1 bg-app-bg" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: 80 }}>
+    <View className="flex-1 bg-app-bg" style={{ paddingTop: insets.top }}>
+      <ScrollView className="flex-1" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 }}>
       {/* Header */}
       <View className="flex-row items-center justify-between mb-8">
         <Pressable
@@ -84,5 +85,6 @@ export default function OccupancyBreakdownScreen() {
         )}
       </View>
     </ScrollView>
+    </View>
   );
 }

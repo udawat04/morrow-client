@@ -15,6 +15,8 @@ export const memberSchema = z
     address: z.string().trim().min(3, "Address is required"),
     roomId: z.string().min(1, "Room is required"),
     rentAmount: z.coerce.number().min(0, "Rent cannot be negative"),
+    securityDepositAmount: z.coerce.number().min(0, "Security deposit cannot be negative").optional().default(0),
+    securityDepositStatus: z.enum(["PENDING", "PAID"]).optional().default("PENDING"),
     aadhaarNumber: z.string().trim().optional(),
     occupationType: z.enum(["JOB", "COLLEGE", "OTHER"]),
     companyName: z.string().trim().optional(),
@@ -40,14 +42,14 @@ export const memberSchema = z
   .superRefine((data, ctx) => {
     if (data.joiningDate) {
       const now = new Date();
-      const minJDate = new Date(now.getFullYear(), now.getMonth() - 6, 1);
-      const maxJDate = new Date(now.getFullYear(), now.getMonth() + 7, 0, 23, 59, 59, 999);
+      const minJDate = new Date(now.getFullYear(), now.getMonth() - 6, 1, 0, 0, 0, 0);
+      const maxJDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
       const jDate = new Date(data.joiningDate);
       if (jDate < minJDate || jDate > maxJDate) {
         ctx.addIssue({
           code: "custom",
           path: ["joiningDate"],
-          message: "Joining date can only be selected within 6 months from current month",
+          message: "Joining date must be within the last 6 months and cannot be a future date",
         });
       }
     }

@@ -16,13 +16,13 @@ export function getSelectedPgContext(): string | null {
 
 const apiClient = axios.create({
   baseURL: ENV.API_URL,
-  timeout: 20_000,
+  timeout: 60_000,
   headers: { Accept: "application/json" },
 });
 
 const refreshClient = axios.create({
   baseURL: ENV.API_URL,
-  timeout: 20_000,
+  timeout: 60_000,
   headers: { Accept: "application/json", "Content-Type": "application/json" },
 });
 

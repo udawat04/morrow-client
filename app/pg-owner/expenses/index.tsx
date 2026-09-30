@@ -82,9 +82,13 @@ export default function ExpensesScreen() {
   }
 
   return (
-    <View className="flex-1 bg-bone">
+    <View className="flex-1 bg-bone" style={{ paddingTop: insets.top }}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -351,24 +355,24 @@ export default function ExpensesScreen() {
 
 const styles = StyleSheet.create({
   totalVal: {
-    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    fontFamily: "System",
     fontWeight: "700",
     fontSize: 28,
-    color: "#14182A",
+    color: "#0F172A",
     marginTop: 6,
   },
   splitVal: {
-    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    fontFamily: "System",
     fontWeight: "600",
     fontSize: 14.5,
-    color: "#14182A",
+    color: "#0F172A",
     marginTop: 2,
   },
   itemAmt: {
-    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    fontFamily: "System",
     fontWeight: "700",
     fontSize: 15,
-    color: "#14182A",
+    color: "#0F172A",
   },
   filterChip: {
     paddingHorizontal: 14,

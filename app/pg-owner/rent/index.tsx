@@ -48,7 +48,7 @@ import { getWhatsAppTemplates } from "../../../src/api/whatsapp-templates.api";
 type StatusFilter = "ALL" | "PAID" | "PARTIAL" | "DUE";
 
 export default function RentScreen() {
-  const { selectedPgName, selectedPgId, user } = useAuth();
+  const { selectedPgName, selectedPgId, user, securityDepositEnabled } = useAuth();
   const q = useCurrentRents();
   const refresh = useRefreshRentStatuses();
   const addPaymentMutation = useAddRentPayment();
@@ -161,6 +161,81 @@ export default function RentScreen() {
     });
   }, [q.data]);
 
+  // Calculate 4 Summary Metrics: Total & This Month
+  const { totalCollected, totalPending, thisMonthCollected, thisMonthPending } = useMemo(() => {
+    const rawRents = Array.isArray(q.data) ? q.data : [];
+    const activeRents = rawRents.filter((r: any) => {
+      const member = r.memberId && typeof r.memberId === "object" ? r.memberId : {};
+      return member.status !== "CHECKED_OUT";
+    });
+
+    const now = new Date();
+    const currM = now.getMonth();
+    const currY = now.getFullYear();
+
+    let totColl = 0;
+    let totPend = 0;
+    let monthColl = 0;
+    let monthPend = 0;
+
+    activeRents.forEach((r: any) => {
+      const paid = Number(r.paidAmount || 0);
+      const rem = Number(r.remainingAmount || 0);
+      totColl += paid;
+      totPend += rem;
+
+      if (r.billingPeriodStart) {
+        const d = new Date(r.billingPeriodStart);
+        if (d.getMonth() === currM && d.getFullYear() === currY) {
+          monthColl += paid;
+          monthPend += rem;
+        }
+      }
+    });
+
+    return {
+      totalCollected: totColl,
+      totalPending: totPend,
+      thisMonthCollected: monthColl,
+      thisMonthPending: monthPend,
+    };
+  }, [q.data]);
+
+  const collectedTotal = totalCollected;
+  const pendingTotal = totalPending;
+
+  // Filter counts
+  const allCount = groupedRents.length;
+  const paidCount = groupedRents.filter((g) => g.status === "PAID").length;
+  const partialCount = groupedRents.filter((g) => g.status === "PARTIAL").length;
+  const dueCount = groupedRents.filter((g) => g.status === "DUE").length;
+
+  // Filtered list
+  const filteredRents = groupedRents.filter((g) => {
+    if (statusFilter === "ALL") return true;
+    if (statusFilter === "PAID") return g.status === "PAID";
+    if (statusFilter === "PARTIAL") return g.status === "PARTIAL";
+    if (statusFilter === "DUE") return g.status === "DUE";
+    return true;
+  });
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter]);
+
+  const totalFiltered = filteredRents.length;
+  const totalPages = Math.ceil(totalFiltered / itemsPerPage) || 1;
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+
+  const paginatedRents = useMemo(() => {
+    return filteredRents.slice(startIndex, endIndex);
+  }, [filteredRents, startIndex, endIndex]);
+
   // Trigger spin animation and update status
   const handleRefresh = async () => {
     spinValue.setValue(0);
@@ -219,7 +294,7 @@ export default function RentScreen() {
 
     const message = resolveWhatsAppMessage(breakdownTemplate, {
       name: memberName,
-      pg_name: selectedPgName || user?.name || "Morrow PG",
+      pg_name: selectedPgName || user?.name || "Quick PG",
       amount: amountStr,
       room: roomStr,
       breakdown: breakdownStr,
@@ -256,46 +331,14 @@ export default function RentScreen() {
     );
   }
 
-  // Calculate totals
-  const collectedTotal = groupedRents.reduce((sum, g) => sum + g.totalPaidAmount, 0);
-  const pendingTotal = groupedRents.reduce((sum, g) => sum + g.totalRemainingAmount, 0);
-
-  // Filter counts
-  const allCount = groupedRents.length;
-  const paidCount = groupedRents.filter((g) => g.status === "PAID").length;
-  const partialCount = groupedRents.filter((g) => g.status === "PARTIAL").length;
-  const dueCount = groupedRents.filter((g) => g.status === "DUE").length;
-
-  // Filtered list
-  const filteredRents = groupedRents.filter((g) => {
-    if (statusFilter === "ALL") return true;
-    if (statusFilter === "PAID") return g.status === "PAID";
-    if (statusFilter === "PARTIAL") return g.status === "PARTIAL";
-    if (statusFilter === "DUE") return g.status === "DUE";
-    return true;
-  });
-
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 6;
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [statusFilter]);
-
-  const totalFiltered = filteredRents.length;
-  const totalPages = Math.ceil(totalFiltered / itemsPerPage) || 1;
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-
-  const paginatedRents = useMemo(() => {
-    return filteredRents.slice(startIndex, endIndex);
-  }, [filteredRents, startIndex, endIndex]);
-
   return (
-    <View className="flex-1 bg-bone">
+    <View className="flex-1 bg-bone" style={{ paddingTop: insets.top }}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
         refreshControl={
           <RefreshControl
             refreshing={swipeRefreshing}
@@ -329,23 +372,72 @@ export default function RentScreen() {
           </Text>
         </View>
 
-        {/* Summary Cards */}
-        <View className="flex-row gap-3 mb-5">
-          {/* Collected */}
-          <View className="flex-1 bg-white border border-line rounded-[16px] p-4 relative overflow-hidden shadow-sm">
-            <View className="absolute left-0 top-0 bottom-0 w-1 bg-sage" />
-            <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider mb-1.5">Collected</Text>
-            <Text className="font-plex font-semibold text-xl text-ink-dark">
-              ₹{collectedTotal.toLocaleString("en-IN")}
-            </Text>
+        {/* 4 Summary Cards Grid */}
+        <View className="mb-5 gap-2.5">
+          {/* Row 1: All-Time Totals */}
+          <View className="flex-row gap-2.5">
+            {/* Total Collected */}
+            <View className="flex-1 bg-white border border-line rounded-[16px] p-3.5 relative overflow-hidden shadow-sm">
+              <View className="absolute left-0 top-0 bottom-0 w-1 bg-sage" />
+              <View className="flex-row items-center gap-1 mb-1">
+                <Ionicons name="checkmark-circle-outline" size={13} color="#3F6B52" />
+                <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">
+                  Total Collected
+                </Text>
+              </View>
+              <Text className="font-plex font-bold text-xl text-ink-dark">
+                ₹{totalCollected.toLocaleString("en-IN")}
+              </Text>
+              <Text className="font-inter text-[10px] text-ink-soft mt-0.5">All time total</Text>
+            </View>
+
+            {/* Total Pending */}
+            <View className="flex-1 bg-white border border-line rounded-[16px] p-3.5 relative overflow-hidden shadow-sm">
+              <View className="absolute left-0 top-0 bottom-0 w-1 bg-rose" />
+              <View className="flex-row items-center gap-1 mb-1">
+                <Ionicons name="alert-circle-outline" size={13} color="#DC2626" />
+                <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">
+                  Total Pending
+                </Text>
+              </View>
+              <Text className="font-plex font-bold text-xl text-ink-dark">
+                ₹{totalPending.toLocaleString("en-IN")}
+              </Text>
+              <Text className="font-inter text-[10px] text-ink-soft mt-0.5">All time pending</Text>
+            </View>
           </View>
-          {/* Pending */}
-          <View className="flex-1 bg-white border border-line rounded-[16px] p-4 relative overflow-hidden shadow-sm">
-            <View className="absolute left-0 top-0 bottom-0 w-1 bg-rose" />
-            <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider mb-1.5">Pending</Text>
-            <Text className="font-plex font-semibold text-xl text-ink-dark">
-              ₹{pendingTotal.toLocaleString("en-IN")}
-            </Text>
+
+          {/* Row 2: This Month */}
+          <View className="flex-row gap-2.5">
+            {/* This Month Collected */}
+            <View className="flex-1 bg-white border border-line rounded-[16px] p-3.5 relative overflow-hidden shadow-sm">
+              <View className="absolute left-0 top-0 bottom-0 w-1 bg-brass" />
+              <View className="flex-row items-center gap-1 mb-1">
+                <Ionicons name="calendar-outline" size={13} color="#A9782E" />
+                <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">
+                  This Month Coll.
+                </Text>
+              </View>
+              <Text className="font-plex font-bold text-xl text-ink-dark">
+                ₹{thisMonthCollected.toLocaleString("en-IN")}
+              </Text>
+              <Text className="font-inter text-[10px] text-ink-soft mt-0.5">Current month</Text>
+            </View>
+
+            {/* This Month Pending */}
+            <View className="flex-1 bg-white border border-line rounded-[16px] p-3.5 relative overflow-hidden shadow-sm">
+              <View className="absolute left-0 top-0 bottom-0 w-1 bg-amber" />
+              <View className="flex-row items-center gap-1 mb-1">
+                <Ionicons name="time-outline" size={13} color="#D97706" />
+                <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">
+                  This Month Pend.
+                </Text>
+              </View>
+              <Text className="font-plex font-bold text-xl text-ink-dark">
+                ₹{thisMonthPending.toLocaleString("en-IN")}
+              </Text>
+              <Text className="font-inter text-[10px] text-ink-soft mt-0.5">Current month</Text>
+            </View>
           </View>
         </View>
 
@@ -582,6 +674,39 @@ export default function RentScreen() {
                     </Text>
                   </View>
                 </View>
+
+                {/* Security Deposit Status */}
+                {(securityDepositEnabled || Number(member.securityDepositAmount || 0) > 0) && (
+                  <View
+                    className={`mt-3 px-3 py-2 rounded-xl border flex-row items-center justify-between ${
+                      member.securityDepositStatus === "PAID"
+                        ? "bg-sage-soft/60 border-sage/20"
+                        : "bg-amber-soft/60 border-amber/20"
+                    }`}
+                  >
+                    <View className="flex-row items-center gap-1.5">
+                      <Ionicons
+                        name={member.securityDepositStatus === "PAID" ? "shield-checkmark-outline" : "shield-outline"}
+                        size={13}
+                        color={member.securityDepositStatus === "PAID" ? "#16A34A" : "#D97706"}
+                      />
+                      <Text
+                        className={`font-inter text-xs font-semibold ${
+                          member.securityDepositStatus === "PAID" ? "text-sage" : "text-amber"
+                        }`}
+                      >
+                        Security Deposit: {member.securityDepositStatus === "PAID" ? "Paid" : "Pending"}
+                      </Text>
+                    </View>
+                    <Text
+                      className={`font-plex font-bold text-xs ${
+                        member.securityDepositStatus === "PAID" ? "text-sage" : "text-amber"
+                      }`}
+                    >
+                      ₹{Number(member.securityDepositAmount || 0).toLocaleString("en-IN")}
+                    </Text>
+                  </View>
+                )}
 
                 {/* Actions Section */}
                 <View className="flex-row gap-3 mt-4">

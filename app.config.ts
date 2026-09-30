@@ -5,37 +5,37 @@ const variant = process.env.APP_VARIANT ?? "production";
 const isPreview = variant === "preview";
 
 const config: ExpoConfig = {
-  name: isPreview ? "Morrow Preview" : "Morrow",
+  name: isPreview ? "Quick PG Preview" : "Quick PG",
 
-  slug: "morrow",
+  slug: "quick-pg",
 
   version: "1.0.0",
 
   orientation: "portrait",
 
-  icon: "./assets/images/morrow-ligh-app-icon.png",
+  icon: "./assets/images/quickpg-light-app-icon.png",
 
-  scheme: isPreview ? "morrow-preview" : "morrow",
+  scheme: isPreview ? "quickpgmanager-preview" : "quickpgmanager",
 
   userInterfaceStyle: "automatic",
 
   ios: {
-    icon: "./assets/images/morrow-ligh-app-icon.png",
-
-    bundleIdentifier: isPreview ? "com.morrow.app.preview" : "com.morrow.app",
+    icon: "./assets/images/quickpg-light-app-icon.png",
+    bundleIdentifier: isPreview ? "com.quickpgmanager.app.preview" : "com.quickpgmanager.app",
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false
+    }
   },
 
   android: {
-    package: isPreview ? "com.morrow.app.preview" : "com.morrow.app",
+    package: isPreview ? "com.quickpgmanager.app.preview" : "com.quickpgmanager.app",
 
     adaptiveIcon: {
       backgroundColor: "#FAF7F1",
-      foregroundImage: "./assets/images/morrow-ligh-app-icon.png",
+      foregroundImage: "./assets/images/quickpg-light-app-icon.png",
     },
 
     predictiveBackGestureEnabled: false,
-
-    permissions: ["android.permission.RECORD_AUDIO"],
   },
 
   web: {
@@ -50,12 +50,14 @@ const config: ExpoConfig = {
       "expo-splash-screen",
       {
         backgroundColor: "#FAF7F1",
-        image: "./assets/images/morrow-light-splash-screen.png",
+        image: "./assets/images/quickpg-light-logo.png",
+        imageWidth: 200,
         resizeMode: "contain",
 
         dark: {
           backgroundColor: "#1B2A4C",
-          image: "./assets/images/morrow-dark-splash-screen.png",
+          image: "./assets/images/quickpg-dark-logo.png",
+          imageWidth: 200,
           resizeMode: "contain",
         },
       },
@@ -69,7 +71,7 @@ const config: ExpoConfig = {
       "expo-image-picker",
       {
         photosPermission:
-          "Allow Morrow to access photos for PG and member documents.",
+          "Allow Quick PG to access photos for PG and member documents.",
       },
     ],
 
@@ -90,7 +92,7 @@ const config: ExpoConfig = {
   },
 
   runtimeVersion: {
-    policy: "fingerprint",
+    policy: "appVersion",
   },
 
   updates: {

@@ -188,16 +188,16 @@ export default function ExpenseDetailScreen() {
 
 const styles = StyleSheet.create({
   detailAmt: {
-    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    fontFamily: "System",
     fontWeight: "700",
     fontSize: 32,
-    color: "#14182A",
+    color: "#0F172A",
     marginTop: 4,
   },
   itemAmt: {
-    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    fontFamily: "System",
     fontWeight: "600",
     fontSize: 14.5,
-    color: "#14182A",
+    color: "#0F172A",
   },
 });

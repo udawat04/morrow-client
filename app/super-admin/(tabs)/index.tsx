@@ -9,10 +9,12 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getSuperAdminDashboard, type SuperAdminDashboardMetrics } from "../../../src/api/super-admin";
 import { useAuth } from "../../../src/auth/auth-context";
 
 export default function SuperAdminDashboardScreen() {
+  const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
   const [data, setData] = useState<SuperAdminDashboardMetrics | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -53,11 +55,16 @@ export default function SuperAdminDashboardScreen() {
   const m = data?.metrics;
 
   return (
-    <ScrollView
-      className="flex-1 bg-parchment"
-      contentContainerClassName="px-5 pt-12 pb-16"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#1B2A4C"]} />}
-    >
+    <View className="flex-1 bg-parchment" style={{ paddingTop: insets.top }}>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+        }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#1B2A4C"]} />}
+      >
       {/* Top Header */}
       <View className="flex-row items-center justify-between mb-6">
         <View>
@@ -259,6 +266,7 @@ export default function SuperAdminDashboardScreen() {
         )}
       </View>
     </ScrollView>
+    </View>
   );
 }
 

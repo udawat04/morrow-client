@@ -9,8 +9,10 @@ import { useMemberRent } from "../../../../src/hooks/use-rents";
 import { useRooms } from "../../../../src/hooks/use-rooms";
 import { useToast } from "../../../../src/components/ui/Toast";
 import { formatDateDDMMYYYY } from "../../../../src/utils/date";
+import { useAuth } from "../../../../src/auth/auth-context";
 
 export default function MemberDetailScreen() {
+  const { securityDepositEnabled } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useMember(id);
   const rentQuery = useMemberRent(id);
@@ -290,6 +292,13 @@ export default function MemberDetailScreen() {
             
             <DetailRow label="Room Number" value={`Room ${displayRoom}`} icon="bed-outline" />
             <DetailRow label="Monthly Rent" value={`₹${m.rentAmount}`} icon="cash-outline" />
+            {(securityDepositEnabled || (m.securityDepositAmount !== undefined && m.securityDepositAmount > 0)) ? (
+              <DetailRow
+                label="Security Deposit"
+                value={`₹${m.securityDepositAmount ?? 0} · ${m.securityDepositStatus === "PAID" ? "Paid" : "Pending"}`}
+                icon="shield-checkmark-outline"
+              />
+            ) : null}
             <DetailRow label="Joining Date" value={formatDateDDMMYYYY(m.joiningDate)} icon="calendar-outline" />
             <DetailRow label="Stay Commitment" value={m.stayType} icon="time-outline" />
             {m.stayType === "DAYS" && m.stayDays ? (

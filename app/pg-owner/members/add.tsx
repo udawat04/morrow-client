@@ -25,15 +25,22 @@ import { useRooms } from "../../../src/hooks/use-rooms";
 import { useCreateMember } from "../../../src/hooks/use-members";
 import type { LocalImage } from "../../../src/types/auth.types";
 import { getApiErrorMessage } from "../../../src/utils/api-error";
+import { useAuth } from "../../../src/auth/auth-context";
+import { formatDateDDMMYYYY } from "../../../src/utils/date";
+
+export const normalizeLocalDate = (val: any): Date => {
+  if (!val) return new Date();
+  const d = val instanceof Date ? val : new Date(val);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0, 0);
+};
 
 const formatDate = (val: any): string => {
   if (!val) return "";
-  const d = val instanceof Date ? val : new Date(val);
-  if (isNaN(d.getTime())) return typeof val === "string" ? val : "";
-  return d.toISOString().substring(0, 10);
+  return formatDateDDMMYYYY(val);
 };
 
 export default function AddMemberScreen() {
+  const { securityDepositEnabled } = useAuth();
   const rooms = useRooms();
   const mutation = useCreateMember();
   const [photo, setPhoto] = useState<LocalImage>();
@@ -46,6 +53,7 @@ export default function AddMemberScreen() {
   // DatePicker state
   const [pickerField, setPickerField] = useState<"joiningDate" | "dateOfBirth" | null>(null);
   const [tempDate, setTempDate] = useState<Date>(new Date());
+  const [includeDeposit, setIncludeDeposit] = useState(false);
 
   const {
     control,
@@ -65,8 +73,8 @@ export default function AddMemberScreen() {
       occupationType: "OTHER",
       stayType: "MONTHS",
       stayMonths: 1,
-      joiningDate: new Date(),
-      monthStartDate: new Date(),
+      joiningDate: normalizeLocalDate(new Date()),
+      monthStartDate: normalizeLocalDate(new Date()),
       companyName: "",
       jobType: "",
       jobAddress: "",
@@ -76,6 +84,8 @@ export default function AddMemberScreen() {
       stayDays: undefined,
       aadhaarNumber: "",
       dateOfBirth: undefined,
+      securityDepositAmount: 0,
+      securityDepositStatus: "PENDING",
     },
   });
 
@@ -84,6 +94,7 @@ export default function AddMemberScreen() {
   const roomId = useWatch({ control, name: "roomId" });
   const phone = useWatch({ control, name: "phone" });
   const stayMonths = useWatch({ control, name: "stayMonths" });
+  const securityDepositStatus = useWatch({ control, name: "securityDepositStatus" });
 
   // Sync WhatsApp with Phone if checkbox is active
   useEffect(() => {
@@ -150,6 +161,9 @@ export default function AddMemberScreen() {
     try {
       await mutation.mutateAsync({
         ...values,
+        joiningDate: normalizeLocalDate(values.joiningDate),
+        monthStartDate: normalizeLocalDate(values.joiningDate),
+        dateOfBirth: values.dateOfBirth ? normalizeLocalDate(values.dateOfBirth) : undefined,
         photo,
         aadhaarCardFrontPhoto: aadhaarFront,
         aadhaarCardBackPhoto: aadhaarBack,
@@ -319,7 +333,7 @@ export default function AddMemberScreen() {
                 <TouchableOpacity
                   delayPressIn={0}
                   onPress={() => {
-                    setTempDate(field.value ? new Date(field.value as any) : new Date(2000, 0, 1));
+                    setTempDate(field.value ? normalizeLocalDate(field.value) : new Date(2000, 0, 1, 12, 0, 0));
                     setPickerField("dateOfBirth");
                   }}
                   activeOpacity={0.7}
@@ -555,6 +569,91 @@ export default function AddMemberScreen() {
             )}
           />
 
+          {securityDepositEnabled || includeDeposit ? (
+            <View className="mb-4 bg-bone/60 p-4 rounded-xl border border-line">
+              <View className="flex-row items-center justify-between mb-2.5">
+                <View className="flex-row items-center gap-1.5">
+                  <Ionicons name="shield-checkmark-outline" size={16} color="#A9782E" />
+                  <Text className="font-inter font-bold text-ink-dark text-xs uppercase tracking-wider">
+                    Security Deposit
+                  </Text>
+                </View>
+                {!securityDepositEnabled && (
+                  <Pressable
+                    onPress={() => {
+                      setIncludeDeposit(false);
+                      setValue("securityDepositAmount", 0);
+                    }}
+                    className="p-1 active:opacity-70"
+                  >
+                    <Ionicons name="close-circle-outline" size={16} color="#64748B" />
+                  </Pressable>
+                )}
+              </View>
+              <Controller
+                control={control}
+                name="securityDepositAmount"
+                render={({ field }) => (
+                  <FormField
+                    label="Security Deposit (₹)"
+                    placeholder="e.g. 5000"
+                    value={field.value !== undefined && field.value !== null && field.value !== 0 ? String(field.value) : ""}
+                    onChangeText={(val) => field.onChange(val ? Number(val) : 0)}
+                    keyboardType="numeric"
+                    error={errors.securityDepositAmount?.message}
+                  />
+                )}
+              />
+              <Text className="font-inter font-bold text-ink-dark text-xs mb-2 ml-0.5">
+                Deposit Status
+              </Text>
+              <View className="flex-row gap-2">
+                <Pressable
+                  onPress={() => setValue("securityDepositStatus", "PAID", { shouldValidate: true })}
+                  className={`flex-1 py-2.5 rounded-xl border items-center justify-center ${
+                    securityDepositStatus === "PAID"
+                      ? "bg-[#3F6B52] border-[#3F6B52]"
+                      : "bg-white border-line"
+                  }`}
+                >
+                  <Text
+                    className={`font-inter text-xs font-bold ${
+                      securityDepositStatus === "PAID" ? "text-white" : "text-ink-dark"
+                    }`}
+                  >
+                    Paid
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setValue("securityDepositStatus", "PENDING", { shouldValidate: true })}
+                  className={`flex-1 py-2.5 rounded-xl border items-center justify-center ${
+                    securityDepositStatus === "PENDING"
+                      ? "bg-[#DC2626] border-[#DC2626]"
+                      : "bg-white border-line"
+                  }`}
+                >
+                  <Text
+                    className={`font-inter text-xs font-bold ${
+                      securityDepositStatus === "PENDING" ? "text-white" : "text-ink-dark"
+                    }`}
+                  >
+                    Pending
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => setIncludeDeposit(true)}
+              className="mb-4 py-2.5 px-3.5 rounded-xl border border-dashed border-line bg-bone/30 flex-row items-center justify-center gap-1.5 active:opacity-75"
+            >
+              <Ionicons name="shield-checkmark-outline" size={15} color="#A9782E" />
+              <Text className="font-inter font-semibold text-xs text-ink-dark">
+                + Add Security Deposit
+              </Text>
+            </Pressable>
+          )}
+
           {/* Joining date selector */}
           <Controller
             control={control}
@@ -567,7 +666,7 @@ export default function AddMemberScreen() {
                 <TouchableOpacity
                   delayPressIn={0}
                   onPress={() => {
-                    setTempDate(field.value ? new Date(field.value as any) : new Date());
+                    setTempDate(field.value ? normalizeLocalDate(field.value) : normalizeLocalDate(new Date()));
                     setPickerField("joiningDate");
                   }}
                   activeOpacity={0.7}
@@ -774,6 +873,9 @@ export default function AddMemberScreen() {
                     disabled={isFull && !isSelected}
                     onPress={() => {
                       setValue("roomId", room._id, { shouldValidate: true });
+                      if (room.defaultRent !== undefined && room.defaultRent !== null && Number(room.defaultRent) > 0) {
+                        setValue("rentAmount", Number(room.defaultRent), { shouldValidate: true });
+                      }
                       setRoomModalOpen(false);
                     }}
                     activeOpacity={0.6}
@@ -846,7 +948,9 @@ export default function AddMemberScreen() {
                   <Text className="font-fraunces font-bold text-ink-dark text-sm">Select Date</Text>
                   <TouchableOpacity
                     onPress={() => {
-                      setValue(pickerField, tempDate, { shouldValidate: true });
+                      if (pickerField) {
+                        setValue(pickerField, normalizeLocalDate(tempDate), { shouldValidate: true });
+                      }
                       setPickerField(null);
                     }}
                   >
@@ -859,16 +963,16 @@ export default function AddMemberScreen() {
                   display="spinner"
                   minimumDate={
                     pickerField === "joiningDate"
-                      ? new Date(new Date().getFullYear(), new Date().getMonth() - 6, 1)
-                      : undefined
+                      ? new Date(new Date().getFullYear(), new Date().getMonth() - 6, 1, 0, 0, 0)
+                      : new Date(1920, 0, 1)
                   }
                   maximumDate={
                     pickerField === "joiningDate"
-                      ? new Date(new Date().getFullYear(), new Date().getMonth() + 7, 0, 23, 59, 59)
+                      ? new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 23, 59, 59)
                       : new Date()
                   }
                   onValueChange={(_, selectedDate) => {
-                    if (selectedDate) setTempDate(selectedDate);
+                    if (selectedDate) setTempDate(normalizeLocalDate(selectedDate));
                   }}
                 />
               </View>
@@ -881,18 +985,18 @@ export default function AddMemberScreen() {
             display="default"
             minimumDate={
               pickerField === "joiningDate"
-                ? new Date(new Date().getFullYear(), new Date().getMonth() - 6, 1)
-                : undefined
+                ? new Date(new Date().getFullYear(), new Date().getMonth() - 6, 1, 0, 0, 0)
+                : new Date(1920, 0, 1)
             }
             maximumDate={
               pickerField === "joiningDate"
-                ? new Date(new Date().getFullYear(), new Date().getMonth() + 7, 0, 23, 59, 59)
+                ? new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 23, 59, 59)
                 : new Date()
             }
             onValueChange={(_, selectedDate) => {
               setPickerField(null);
-              if (selectedDate) {
-                setValue(pickerField, selectedDate, { shouldValidate: true });
+              if (selectedDate && pickerField) {
+                setValue(pickerField, normalizeLocalDate(selectedDate), { shouldValidate: true });
               }
             }}
             onDismiss={() => setPickerField(null)}
