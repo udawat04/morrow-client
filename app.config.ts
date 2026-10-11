@@ -7,7 +7,7 @@ const isPreview = variant === "preview";
 const config: ExpoConfig = {
   name: isPreview ? "PG Quick Preview" : "PG Quick",
 
-  slug: "pg-quick",
+  slug: "pg-quick-manager",
 
   version: "1.0.0",
 
