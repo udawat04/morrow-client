@@ -631,7 +631,7 @@ export default function EditMemberScreen() {
                 <View className="flex-row items-center gap-1.5">
                   <Ionicons name="shield-checkmark-outline" size={16} color="#A9782E" />
                   <Text className="font-inter font-bold text-ink-dark text-xs uppercase tracking-wider">
-                    Security Deposit
+                    Security Deposit (One-time)
                   </Text>
                 </View>
                 {!securityDepositEnabled && (
@@ -651,7 +651,7 @@ export default function EditMemberScreen() {
                 name="securityDepositAmount"
                 render={({ field }) => (
                   <FormField
-                    label="Security Deposit (₹)"
+                    label="Security Deposit Amount (₹)"
                     placeholder="e.g. 5000"
                     value={field.value !== undefined && field.value !== null && field.value !== 0 ? String(field.value) : ""}
                     onChangeText={(val) => field.onChange(val ? Number(val) : 0)}
@@ -664,6 +664,22 @@ export default function EditMemberScreen() {
                 Deposit Status
               </Text>
               <View className="flex-row gap-2">
+                <Pressable
+                  onPress={() => setValue("securityDepositStatus", "PENDING", { shouldValidate: true })}
+                  className={`flex-1 py-2.5 rounded-xl border items-center justify-center ${
+                    securityDepositStatus === "PENDING"
+                      ? "bg-[#DC2626] border-[#DC2626]"
+                      : "bg-white border-line"
+                  }`}
+                >
+                  <Text
+                    className={`font-inter text-xs font-bold ${
+                      securityDepositStatus === "PENDING" ? "text-white" : "text-ink-dark"
+                    }`}
+                  >
+                    Due (Pending)
+                  </Text>
+                </Pressable>
                 <Pressable
                   onPress={() => setValue("securityDepositStatus", "PAID", { shouldValidate: true })}
                   className={`flex-1 py-2.5 rounded-xl border items-center justify-center ${
@@ -680,23 +696,10 @@ export default function EditMemberScreen() {
                     Paid
                   </Text>
                 </Pressable>
-                <Pressable
-                  onPress={() => setValue("securityDepositStatus", "PENDING", { shouldValidate: true })}
-                  className={`flex-1 py-2.5 rounded-xl border items-center justify-center ${
-                    securityDepositStatus === "PENDING"
-                      ? "bg-[#DC2626] border-[#DC2626]"
-                      : "bg-white border-line"
-                  }`}
-                >
-                  <Text
-                    className={`font-inter text-xs font-bold ${
-                      securityDepositStatus === "PENDING" ? "text-white" : "text-ink-dark"
-                    }`}
-                  >
-                    Pending
-                  </Text>
-                </Pressable>
               </View>
+              <Text className="font-inter text-[11px] text-ink-soft mt-1.5 ml-0.5">
+                Security deposit is a one-time payment collected at joining.
+              </Text>
             </View>
           ) : (
             <Pressable

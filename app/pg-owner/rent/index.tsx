@@ -35,6 +35,7 @@ import { getApiErrorMessage } from "../../../src/utils/api-error";
 import { useToast } from "../../../src/components/ui/Toast";
 import { useAuth } from "../../../src/auth/auth-context";
 import WhatsAppEditModal, { WhatsAppTargetMember } from "../../../src/components/whatsapp/WhatsAppEditModal";
+import SecurityDepositPayModal from "../../../src/components/members/SecurityDepositPayModal";
 import {
   WhatsAppLanguage,
   WhatsAppTemplatesConfig,
@@ -45,7 +46,7 @@ import {
 } from "../../../src/utils/whatsappTemplates";
 import { getWhatsAppTemplates } from "../../../src/api/whatsapp-templates.api";
 
-type StatusFilter = "ALL" | "PAID" | "PARTIAL" | "DUE";
+type StatusFilter = "ALL" | "PAID" | "PARTIAL" | "DUE" | "DEPOSIT_DUE";
 
 export default function RentScreen() {
   const { selectedPgName, selectedPgId, user, securityDepositEnabled } = useAuth();
@@ -56,6 +57,13 @@ export default function RentScreen() {
   const insets = useSafeAreaInsets();
   const [recordPaymentMemberId, setRecordPaymentMemberId] = useState<string | null>(null);
   const [whatsappMember, setWhatsappMember] = useState<WhatsAppTargetMember | null>(null);
+  const [depositModalMember, setDepositModalMember] = useState<{
+    _id: string;
+    name: string;
+    roomNumber?: string;
+    securityDepositAmount?: number;
+    phone?: string;
+  } | null>(null);
   const [defaultLanguage, setDefaultLanguage] = useState<WhatsAppLanguage>("en");
   const [savedTemplates, setSavedTemplates] = useState<WhatsAppTemplatesConfig>(DEFAULT_TEMPLATES);
 
@@ -93,7 +101,7 @@ export default function RentScreen() {
   useEffect(() => {
     if (params.filter) {
       const f = params.filter.toUpperCase();
-      if (["ALL", "PAID", "PARTIAL", "DUE"].includes(f)) {
+      if (["ALL", "PAID", "PARTIAL", "DUE", "DEPOSIT_DUE"].includes(f)) {
         setStatusFilter(f as StatusFilter);
       }
     }
@@ -210,12 +218,30 @@ export default function RentScreen() {
   const partialCount = groupedRents.filter((g) => g.status === "PARTIAL").length;
   const dueCount = groupedRents.filter((g) => g.status === "DUE").length;
 
+  // Security deposit pending count & total
+  const { totalDepositPending, depositDueCount } = useMemo(() => {
+    let depPend = 0;
+    let count = 0;
+    groupedRents.forEach((g: any) => {
+      const mem = g.member || {};
+      if (mem.securityDepositStatus === "PENDING" && Number(mem.securityDepositAmount || 0) > 0) {
+        depPend += Number(mem.securityDepositAmount || 0);
+        count++;
+      }
+    });
+    return { totalDepositPending: depPend, depositDueCount: count };
+  }, [groupedRents]);
+
   // Filtered list
   const filteredRents = groupedRents.filter((g) => {
     if (statusFilter === "ALL") return true;
     if (statusFilter === "PAID") return g.status === "PAID";
     if (statusFilter === "PARTIAL") return g.status === "PARTIAL";
     if (statusFilter === "DUE") return g.status === "DUE";
+    if (statusFilter === "DEPOSIT_DUE") {
+      const mem = g.member || {};
+      return mem.securityDepositStatus === "PENDING" && Number(mem.securityDepositAmount || 0) > 0;
+    }
     return true;
   });
 
@@ -294,7 +320,7 @@ export default function RentScreen() {
 
     const message = resolveWhatsAppMessage(breakdownTemplate, {
       name: memberName,
-      pg_name: selectedPgName || user?.name || "Quick PG",
+      pg_name: selectedPgName || user?.name || "PG Quick",
       amount: amountStr,
       room: roomStr,
       breakdown: breakdownStr,
@@ -373,73 +399,170 @@ export default function RentScreen() {
         </View>
 
         {/* 4 Summary Cards Grid */}
-        <View className="mb-5 gap-2.5">
+        <View className="mb-3.5 gap-2.5">
           {/* Row 1: All-Time Totals */}
           <View className="flex-row gap-2.5">
             {/* Total Collected */}
-            <View className="flex-1 bg-white border border-line rounded-[16px] p-3.5 relative overflow-hidden shadow-sm">
+            <View className="flex-1 bg-white border border-line rounded-[16px] p-3 relative overflow-hidden shadow-sm">
               <View className="absolute left-0 top-0 bottom-0 w-1 bg-sage" />
-              <View className="flex-row items-center gap-1 mb-1">
+              <View className="flex-row items-center gap-1.5 mb-1">
                 <Ionicons name="checkmark-circle-outline" size={13} color="#3F6B52" />
-                <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-tight flex-1"
+                >
                   Total Collected
                 </Text>
               </View>
-              <Text className="font-plex font-bold text-xl text-ink-dark">
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                className="font-plex font-bold text-lg text-ink-dark"
+              >
                 ₹{totalCollected.toLocaleString("en-IN")}
               </Text>
-              <Text className="font-inter text-[10px] text-ink-soft mt-0.5">All time total</Text>
+              <Text numberOfLines={1} className="font-inter text-[10px] text-ink-soft mt-0.5">All time total</Text>
             </View>
 
             {/* Total Pending */}
-            <View className="flex-1 bg-white border border-line rounded-[16px] p-3.5 relative overflow-hidden shadow-sm">
+            <View className="flex-1 bg-white border border-line rounded-[16px] p-3 relative overflow-hidden shadow-sm">
               <View className="absolute left-0 top-0 bottom-0 w-1 bg-rose" />
-              <View className="flex-row items-center gap-1 mb-1">
+              <View className="flex-row items-center gap-1.5 mb-1">
                 <Ionicons name="alert-circle-outline" size={13} color="#DC2626" />
-                <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-tight flex-1"
+                >
                   Total Pending
                 </Text>
               </View>
-              <Text className="font-plex font-bold text-xl text-ink-dark">
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                className="font-plex font-bold text-lg text-ink-dark"
+              >
                 ₹{totalPending.toLocaleString("en-IN")}
               </Text>
-              <Text className="font-inter text-[10px] text-ink-soft mt-0.5">All time pending</Text>
+              <Text numberOfLines={1} className="font-inter text-[10px] text-ink-soft mt-0.5">All time pending</Text>
             </View>
           </View>
 
           {/* Row 2: This Month */}
           <View className="flex-row gap-2.5">
-            {/* This Month Collected */}
-            <View className="flex-1 bg-white border border-line rounded-[16px] p-3.5 relative overflow-hidden shadow-sm">
+            {/* Month Collected */}
+            <View className="flex-1 bg-white border border-line rounded-[16px] p-3 relative overflow-hidden shadow-sm">
               <View className="absolute left-0 top-0 bottom-0 w-1 bg-brass" />
-              <View className="flex-row items-center gap-1 mb-1">
+              <View className="flex-row items-center gap-1.5 mb-1">
                 <Ionicons name="calendar-outline" size={13} color="#A9782E" />
-                <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">
-                  This Month Coll.
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-tight flex-1"
+                >
+                  Month Coll.
                 </Text>
               </View>
-              <Text className="font-plex font-bold text-xl text-ink-dark">
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                className="font-plex font-bold text-lg text-ink-dark"
+              >
                 ₹{thisMonthCollected.toLocaleString("en-IN")}
               </Text>
-              <Text className="font-inter text-[10px] text-ink-soft mt-0.5">Current month</Text>
+              <Text numberOfLines={1} className="font-inter text-[10px] text-ink-soft mt-0.5">Current month</Text>
             </View>
 
-            {/* This Month Pending */}
-            <View className="flex-1 bg-white border border-line rounded-[16px] p-3.5 relative overflow-hidden shadow-sm">
+            {/* Month Pending */}
+            <View className="flex-1 bg-white border border-line rounded-[16px] p-3 relative overflow-hidden shadow-sm">
               <View className="absolute left-0 top-0 bottom-0 w-1 bg-amber" />
-              <View className="flex-row items-center gap-1 mb-1">
+              <View className="flex-row items-center gap-1.5 mb-1">
                 <Ionicons name="time-outline" size={13} color="#D97706" />
-                <Text className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-wider">
-                  This Month Pend.
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  className="font-inter text-[10px] font-bold text-[#8A8776] uppercase tracking-tight flex-1"
+                >
+                  Month Pending
                 </Text>
               </View>
-              <Text className="font-plex font-bold text-xl text-ink-dark">
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                className="font-plex font-bold text-lg text-ink-dark"
+              >
                 ₹{thisMonthPending.toLocaleString("en-IN")}
               </Text>
-              <Text className="font-inter text-[10px] text-ink-soft mt-0.5">Current month</Text>
+              <Text numberOfLines={1} className="font-inter text-[10px] text-ink-soft mt-0.5">Current month</Text>
             </View>
           </View>
         </View>
+
+        {/* Security Deposit Pending Banner */}
+        {depositDueCount > 0 && (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setStatusFilter((prev) => (prev === "DEPOSIT_DUE" ? "ALL" : "DEPOSIT_DUE"))}
+            className={`mb-4 rounded-[16px] p-3.5 flex-row items-center justify-between border shadow-sm ${
+              statusFilter === "DEPOSIT_DUE"
+                ? "bg-amber border-amber"
+                : "bg-amber-soft border-amber/30"
+            }`}
+          >
+            <View className="flex-row items-center gap-2.5 flex-1 mr-2">
+              <View className={`w-8 h-8 rounded-full items-center justify-center ${
+                statusFilter === "DEPOSIT_DUE" ? "bg-white/20" : "bg-amber/15"
+              }`}>
+                <Ionicons
+                  name="shield-outline"
+                  size={16}
+                  color={statusFilter === "DEPOSIT_DUE" ? "#FFFFFF" : "#D97706"}
+                />
+              </View>
+              <View className="flex-1">
+                <View className="flex-row items-center gap-1.5 flex-wrap">
+                  <Text
+                    className={`font-inter font-bold text-xs ${
+                      statusFilter === "DEPOSIT_DUE" ? "text-white" : "text-ink-dark"
+                    }`}
+                    numberOfLines={1}
+                  >
+                    Security Deposits Due
+                  </Text>
+                  <View className={`px-2 py-0.5 rounded-full ${
+                    statusFilter === "DEPOSIT_DUE" ? "bg-white/20" : "bg-amber"
+                  }`}>
+                    <Text className="font-inter font-bold text-[9px] text-white uppercase tracking-wider">
+                      {depositDueCount} {depositDueCount === 1 ? "Member" : "Members"}
+                    </Text>
+                  </View>
+                </View>
+                <Text
+                  className={`font-inter text-[11px] mt-0.5 ${
+                    statusFilter === "DEPOSIT_DUE" ? "text-white/80" : "text-ink-soft"
+                  }`}
+                  numberOfLines={1}
+                >
+                  ₹{totalDepositPending.toLocaleString("en-IN")} total deposit due · {statusFilter === "DEPOSIT_DUE" ? "Showing filtered members" : "Tap to filter"}
+                </Text>
+              </View>
+            </View>
+            <Ionicons
+              name={statusFilter === "DEPOSIT_DUE" ? "checkmark-circle" : "chevron-forward"}
+              size={16}
+              color={statusFilter === "DEPOSIT_DUE" ? "#FFFFFF" : "#D97706"}
+            />
+          </TouchableOpacity>
+        )}
 
         {/* Filters */}
         <View className="mb-4">
@@ -504,6 +627,31 @@ export default function RentScreen() {
                 Due · {dueCount}
               </Text>
             </Pressable>
+
+            {/* Deposit Due filter chip */}
+            {depositDueCount > 0 && (
+              <Pressable
+                onPress={() => setStatusFilter("DEPOSIT_DUE")}
+                className={`px-3.5 py-2 rounded-full border flex-row items-center gap-1.5 ${
+                  statusFilter === "DEPOSIT_DUE"
+                    ? "bg-amber border-amber"
+                    : "bg-amber-soft border-amber/30"
+                }`}
+              >
+                <Ionicons
+                  name="shield-outline"
+                  size={12}
+                  color={statusFilter === "DEPOSIT_DUE" ? "#FFFFFF" : "#D97706"}
+                />
+                <Text
+                  className={`font-inter font-semibold text-xs ${
+                    statusFilter === "DEPOSIT_DUE" ? "text-white" : "text-amber"
+                  }`}
+                >
+                  Deposit Due · {depositDueCount}
+                </Text>
+              </Pressable>
+            )}
           </ScrollView>
         </View>
 
@@ -636,7 +784,7 @@ export default function RentScreen() {
               >
                 {/* Top Section */}
                 <View className="flex-row items-center justify-between mb-4">
-                  <View className="flex-row items-center gap-3">
+                  <View className="flex-row items-center gap-3 flex-1 mr-2">
                     {member.photo ? (
                       <Image
                         source={{ uri: member.photo }}
@@ -647,15 +795,25 @@ export default function RentScreen() {
                         <Text className="font-fraunces text-white font-bold text-sm">{initials}</Text>
                       </View>
                     )}
-                    <View>
-                      <Text className="font-inter font-bold text-ink-dark text-sm">{memberName}</Text>
-                      <Text className="font-inter text-xs text-ink-soft mt-0.5">{roomText}</Text>
+                    <View className="flex-1">
+                      <Text className="font-inter font-bold text-ink-dark text-sm" numberOfLines={1}>{memberName}</Text>
+                      <Text className="font-inter text-xs text-ink-soft mt-0.5" numberOfLines={1}>{roomText}</Text>
                     </View>
                   </View>
-                  <View className={`px-3 py-1 rounded-full border ${badgeBg}`}>
-                    <Text className={`font-inter font-bold text-[10px] uppercase tracking-wider ${badgeText}`}>
-                      {statusText}
-                    </Text>
+                  <View className="flex-row items-center gap-1.5 flex-wrap justify-end">
+                    {member.securityDepositStatus === "PENDING" && Number(member.securityDepositAmount || 0) > 0 && (
+                      <View className="px-2 py-0.5 rounded-full border bg-amber-soft border-amber/20 flex-row items-center gap-1">
+                        <Ionicons name="shield-outline" size={10} color="#D97706" />
+                        <Text numberOfLines={1} className="font-inter font-bold text-[9px] uppercase tracking-tight text-amber">
+                          Deposit Due: ₹{Number(member.securityDepositAmount).toLocaleString("en-IN")}
+                        </Text>
+                      </View>
+                    )}
+                    <View className={`px-2.5 py-0.5 rounded-full border ${badgeBg}`}>
+                      <Text numberOfLines={1} className={`font-inter font-bold text-[10px] uppercase tracking-tight ${badgeText}`}>
+                        {statusText}
+                      </Text>
+                    </View>
                   </View>
                 </View>
 
@@ -678,33 +836,56 @@ export default function RentScreen() {
                 {/* Security Deposit Status */}
                 {(securityDepositEnabled || Number(member.securityDepositAmount || 0) > 0) && (
                   <View
-                    className={`mt-3 px-3 py-2 rounded-xl border flex-row items-center justify-between ${
+                    className={`mt-3 px-3 py-2.5 rounded-xl border flex-row items-center justify-between ${
                       member.securityDepositStatus === "PAID"
                         ? "bg-sage-soft/60 border-sage/20"
                         : "bg-amber-soft/60 border-amber/20"
                     }`}
                   >
-                    <View className="flex-row items-center gap-1.5">
+                    <View className="flex-row items-center gap-1.5 flex-1 mr-2">
                       <Ionicons
                         name={member.securityDepositStatus === "PAID" ? "shield-checkmark-outline" : "shield-outline"}
-                        size={13}
+                        size={14}
                         color={member.securityDepositStatus === "PAID" ? "#16A34A" : "#D97706"}
                       />
-                      <Text
-                        className={`font-inter text-xs font-semibold ${
-                          member.securityDepositStatus === "PAID" ? "text-sage" : "text-amber"
-                        }`}
-                      >
-                        Security Deposit: {member.securityDepositStatus === "PAID" ? "Paid" : "Pending"}
-                      </Text>
+                      <View>
+                        <Text
+                          className={`font-inter text-xs font-semibold ${
+                            member.securityDepositStatus === "PAID" ? "text-sage" : "text-amber"
+                          }`}
+                        >
+                          Deposit: {member.securityDepositStatus === "PAID" ? "Paid" : "Due"}
+                        </Text>
+                        <Text
+                          className={`font-plex font-bold text-xs ${
+                            member.securityDepositStatus === "PAID" ? "text-sage" : "text-amber"
+                          }`}
+                        >
+                          ₹{Number(member.securityDepositAmount || 0).toLocaleString("en-IN")}
+                        </Text>
+                      </View>
                     </View>
-                    <Text
-                      className={`font-plex font-bold text-xs ${
-                        member.securityDepositStatus === "PAID" ? "text-sage" : "text-amber"
-                      }`}
-                    >
-                      ₹{Number(member.securityDepositAmount || 0).toLocaleString("en-IN")}
-                    </Text>
+
+                    {member.securityDepositStatus !== "PAID" && Number(member.securityDepositAmount || 0) > 0 && (
+                      <TouchableOpacity
+                        delayPressIn={0}
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          setDepositModalMember({
+                            _id: g.memberId,
+                            name: memberName,
+                            roomNumber,
+                            securityDepositAmount: Number(member.securityDepositAmount || 0),
+                            phone: member.phone,
+                          });
+                        }}
+                        activeOpacity={0.8}
+                        className="bg-amber px-3 py-1.5 rounded-lg flex-row items-center gap-1 shadow-sm"
+                      >
+                        <Ionicons name="cash-outline" size={13} color="#FFFFFF" />
+                        <Text className="font-inter font-bold text-white text-[11px]">Collect</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 )}
 
@@ -784,6 +965,16 @@ export default function RentScreen() {
         onClose={() => setWhatsappMember(null)}
         member={whatsappMember}
         pgName={selectedPgName}
+      />
+
+      <SecurityDepositPayModal
+        visible={!!depositModalMember}
+        onClose={() => setDepositModalMember(null)}
+        member={depositModalMember}
+        onSuccess={() => {
+          setDepositModalMember(null);
+          void q.refetch();
+        }}
       />
     </View>
   );

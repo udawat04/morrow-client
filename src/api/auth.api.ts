@@ -170,3 +170,5 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
 export async function deactivateAccount(): Promise<void> {
   await apiClient.post("/api/auth/deactivate");
 }
+
+export const deleteAccount = deactivateAccount;

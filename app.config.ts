@@ -5,34 +5,34 @@ const variant = process.env.APP_VARIANT ?? "production";
 const isPreview = variant === "preview";
 
 const config: ExpoConfig = {
-  name: isPreview ? "Quick PG Preview" : "Quick PG",
+  name: isPreview ? "PG Quick Preview" : "PG Quick",
 
-  slug: "quick-pg",
+  slug: "pg-quick",
 
   version: "1.0.0",
 
   orientation: "portrait",
 
-  icon: "./assets/images/quickpg-light-app-icon.png",
+  icon: "./assets/images/pg-quick-light-appicon.png",
 
-  scheme: isPreview ? "quickpgmanager-preview" : "quickpgmanager",
+  scheme: isPreview ? "pgquickmanager-preview" : "pgquickmanager",
 
   userInterfaceStyle: "automatic",
 
   ios: {
-    icon: "./assets/images/quickpg-light-app-icon.png",
-    bundleIdentifier: isPreview ? "com.quickpgmanager.app.preview" : "com.quickpgmanager.app",
+    icon: "./assets/images/pg-quick-light-appicon.png",
+    bundleIdentifier: isPreview ? "com.pgquickmanager.app.preview" : "com.pgquickmanager.app",
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false
     }
   },
 
   android: {
-    package: isPreview ? "com.quickpgmanager.app.preview" : "com.quickpgmanager.app",
+    package: isPreview ? "com.pgquickmanager.app.preview" : "com.pgquickmanager.app",
 
     adaptiveIcon: {
       backgroundColor: "#FAF7F1",
-      foregroundImage: "./assets/images/quickpg-light-app-icon.png",
+      foregroundImage: "./assets/images/pg-quick-light-appicon.png",
     },
 
     predictiveBackGestureEnabled: false,
@@ -50,13 +50,13 @@ const config: ExpoConfig = {
       "expo-splash-screen",
       {
         backgroundColor: "#FAF7F1",
-        image: "./assets/images/quickpg-light-logo.png",
+        image: "./assets/images/pg-quick-light-logo.png",
         imageWidth: 200,
         resizeMode: "contain",
 
         dark: {
           backgroundColor: "#1B2A4C",
-          image: "./assets/images/quickpg-dark-logo.png",
+          image: "./assets/images/pg-quick-dark-logo.png",
           imageWidth: 200,
           resizeMode: "contain",
         },
@@ -71,7 +71,7 @@ const config: ExpoConfig = {
       "expo-image-picker",
       {
         photosPermission:
-          "Allow Quick PG to access photos for PG and member documents.",
+          "Allow PG Quick to access photos for PG and member documents.",
       },
     ],
 
@@ -85,20 +85,10 @@ const config: ExpoConfig = {
 
   extra: {
     router: {},
-
-    eas: {
-      projectId: "a5fb779c-d112-4970-87f7-b97dc0b42d55",
-    },
   },
 
   runtimeVersion: {
     policy: "appVersion",
-  },
-
-  updates: {
-    url: "https://u.expo.dev/a5fb779c-d112-4970-87f7-b97dc0b42d55",
-    checkAutomatically: "ON_LOAD",
-    fallbackToCacheTimeout: 5000,
   },
 };
 

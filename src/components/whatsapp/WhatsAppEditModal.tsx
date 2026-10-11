@@ -92,7 +92,7 @@ export default function WhatsAppEditModal({
     };
   }, [visible, tenantId]);
 
-  const effectivePgName = pgName || "Quick PG";
+  const effectivePgName = pgName || "PG Quick";
   const memberName = member?.name || "Member";
   const dueNum = Number(member?.totalDue || 0);
   const amountStr = `₹${dueNum.toLocaleString("en-IN")}`;

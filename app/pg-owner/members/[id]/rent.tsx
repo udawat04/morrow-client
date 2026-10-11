@@ -11,6 +11,7 @@ import { useState, useCallback, useMemo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../../../src/auth/auth-context";
 import WhatsAppEditModal from "../../../../src/components/whatsapp/WhatsAppEditModal";
+import SecurityDepositPayModal from "../../../../src/components/members/SecurityDepositPayModal";
 
 export default function MemberRentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -20,6 +21,7 @@ export default function MemberRentScreen() {
   const create = useCreateRent();
   const [error, setError] = useState("");
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
+  const [showDepositModal, setShowDepositModal] = useState(false);
   const insets = useSafeAreaInsets();
 
   useFocusEffect(
@@ -142,11 +144,11 @@ export default function MemberRentScreen() {
           </View>
         )}
 
-        <Text className="font-fraunces font-bold text-xl text-ink-dark text-center tracking-tight">
+        <Text className="font-fraunces font-bold text-xl text-ink-dark text-center tracking-tight" numberOfLines={1}>
           {member.name}
         </Text>
 
-        <View className="flex-row items-center gap-1.5 mt-1">
+        <View className="flex-row items-center gap-1.5 mt-1 flex-wrap justify-center">
           <Ionicons name="bed-outline" size={13} color="#3C4257" />
           <Text className="font-inter font-semibold text-ink-soft text-xs">
             Room {displayRoom}
@@ -155,6 +157,17 @@ export default function MemberRentScreen() {
           <Text className="font-inter font-bold text-brass text-xs">
             ₹{member.rentAmount}/mo
           </Text>
+          {member.securityDepositStatus === "PENDING" && Number(member.securityDepositAmount || 0) > 0 && (
+            <>
+              <Text className="font-inter text-[#8A8776] text-xs">·</Text>
+              <View className="bg-amber-soft border border-amber/20 px-2 py-0.5 rounded-full flex-row items-center gap-1">
+                <Ionicons name="shield-outline" size={10} color="#D97706" />
+                <Text numberOfLines={1} className="font-inter font-bold text-[9px] uppercase tracking-tight text-amber">
+                  Deposit Due: ₹{Number(member.securityDepositAmount).toLocaleString("en-IN")}
+                </Text>
+              </View>
+            </>
+          )}
         </View>
 
         {/* Call & WhatsApp Actions */}
@@ -196,6 +209,60 @@ export default function MemberRentScreen() {
           </Text>
         </View>
       </View>
+
+      {/* One-time Security Deposit Card */}
+      {(member.securityDepositAmount !== undefined && member.securityDepositAmount > 0) ? (
+        <View className="bg-white rounded-[20px] border border-line p-4 mb-5 shadow-sm">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2.5 flex-1">
+              <View className={`w-9 h-9 rounded-xl items-center justify-center ${
+                member.securityDepositStatus === "PAID" ? "bg-[#3F6B52]/10" : "bg-amber-soft"
+              }`}>
+                <Ionicons
+                  name={member.securityDepositStatus === "PAID" ? "shield-checkmark" : "shield-outline"}
+                  size={18}
+                  color={member.securityDepositStatus === "PAID" ? "#3F6B52" : "#D97706"}
+                />
+              </View>
+              <View className="flex-1">
+                <View className="flex-row items-center gap-1.5">
+                  <Text className="font-inter font-bold text-xs text-ink-dark">
+                    Security Deposit (One-time)
+                  </Text>
+                  <View className={`px-2 py-0.5 rounded-full ${
+                    member.securityDepositStatus === "PAID" ? "bg-[#3F6B52]/10" : "bg-rose-soft"
+                  }`}>
+                    <Text className={`font-inter text-[9.5px] font-bold uppercase ${
+                      member.securityDepositStatus === "PAID" ? "text-[#3F6B52]" : "text-rose"
+                    }`}>
+                      {member.securityDepositStatus === "PAID" ? "Paid" : "Due"}
+                    </Text>
+                  </View>
+                </View>
+                <Text className="font-inter text-[11px] text-ink-soft mt-0.5">
+                  ₹{member.securityDepositAmount.toLocaleString("en-IN")} · {
+                    member.securityDepositStatus === "PAID"
+                      ? `${member.securityDepositPaidDate ? `Paid on ${new Date(member.securityDepositPaidDate).toLocaleDateString()}` : "Paid"} (${member.securityDepositPaymentMethod || "Cash"})`
+                      : "One-time deposit due upon joining"
+                  }
+                </Text>
+              </View>
+            </View>
+
+            {member.securityDepositStatus === "PENDING" && !isCheckedOut && (
+              <TouchableOpacity
+                delayPressIn={0}
+                onPress={() => setShowDepositModal(true)}
+                activeOpacity={0.8}
+                className="bg-brass px-3.5 py-2 rounded-xl flex-row items-center gap-1.5 shadow-sm ml-2"
+              >
+                <Ionicons name="cash-outline" size={14} color="#FFFFFF" />
+                <Text className="font-inter font-bold text-white text-xs">Collect</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      ) : null}
 
       {/* Record Outstanding Rent Button */}
       {totalOutstanding > 0 && (
@@ -350,6 +417,21 @@ export default function MemberRentScreen() {
         }}
         pgName={selectedPgName}
         tenantId={selectedPgId || user?.tenantId}
+      />
+
+      <SecurityDepositPayModal
+        visible={showDepositModal}
+        onClose={() => setShowDepositModal(false)}
+        member={{
+          _id: member._id,
+          name: member.name,
+          roomNumber: typeof displayRoom === "string" ? displayRoom : String(displayRoom),
+          securityDepositAmount: member.securityDepositAmount,
+          phone: member.phone,
+        }}
+        onSuccess={() => {
+          void m.refetch();
+        }}
       />
     </ScrollView>
   );

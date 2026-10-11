@@ -30,6 +30,9 @@ export interface Member {
   rentAmount: number;
   securityDepositAmount?: number;
   securityDepositStatus?: "PENDING" | "PAID";
+  securityDepositPaidDate?: string;
+  securityDepositPaymentMethod?: "CASH" | "UPI";
+  securityDepositPaymentNote?: string;
   photo?: string;
   photoPublicId?: string;
   dateOfBirth?: string;
@@ -79,4 +82,11 @@ export interface MemberFormInput {
   aadhaarCardPhoto?: LocalImage;
   aadhaarCardFrontPhoto?: LocalImage;
   aadhaarCardBackPhoto?: LocalImage;
+}
+
+export interface PaySecurityDepositInput {
+  amount?: number;
+  paymentMethod: "CASH" | "UPI";
+  paymentDate?: Date | string;
+  note?: string;
 }

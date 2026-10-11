@@ -10,6 +10,7 @@ import { useRooms } from "../../../../src/hooks/use-rooms";
 import { useToast } from "../../../../src/components/ui/Toast";
 import { formatDateDDMMYYYY } from "../../../../src/utils/date";
 import { useAuth } from "../../../../src/auth/auth-context";
+import SecurityDepositPayModal from "../../../../src/components/members/SecurityDepositPayModal";
 
 export default function MemberDetailScreen() {
   const { securityDepositEnabled } = useAuth();
@@ -22,6 +23,7 @@ export default function MemberDetailScreen() {
 
   const [viewerImage, setViewerImage] = useState<string | undefined>(undefined);
   const [shiftModalOpen, setShiftModalOpen] = useState(false);
+  const [depositModalOpen, setDepositModalOpen] = useState(false);
   const [selectedShiftRoomId, setSelectedShiftRoomId] = useState<string | undefined>(undefined);
   const isNavigatingRef = useRef(false);
 
@@ -237,26 +239,46 @@ export default function MemberDetailScreen() {
               </Text>
             </View>
 
-            {/* Unified Rent Status Badge */}
-            {isCheckedOut ? (
-              <View className="bg-rose-soft border border-rose/10 px-2.5 py-0.5 rounded-full">
-                <Text className="font-inter text-rose text-[10px] font-bold uppercase tracking-wider">Checked Out</Text>
-              </View>
-            ) : !hasUnpaidRent ? (
-              <View className="bg-sage-soft border border-sage/10 px-2.5 py-0.5 rounded-full">
-                <Text className="font-inter text-sage text-[10px] font-bold uppercase tracking-wider">Rent Paid</Text>
-              </View>
-            ) : isOverdue ? (
-              <View className="bg-rose-soft border border-rose/10 px-2.5 py-0.5 rounded-full">
-                <Text className="font-inter text-rose text-[10px] font-bold uppercase tracking-wider">Rent Overdue</Text>
-              </View>
-            ) : (
-              <View className="bg-amber-soft border border-amber/10 px-2.5 py-0.5 rounded-full">
-                <Text className="font-inter text-amber text-[10px] font-bold uppercase tracking-wider">
-                  {firstPendingStatus}
-                </Text>
-              </View>
-            )}
+            {/* Status Badges Row */}
+            <View className="flex-row items-center gap-2 flex-wrap justify-center">
+              {isCheckedOut ? (
+                <View className="bg-rose-soft border border-rose/10 px-2.5 py-0.5 rounded-full">
+                  <Text className="font-inter text-rose text-[10px] font-bold uppercase tracking-wider">Checked Out</Text>
+                </View>
+              ) : !hasUnpaidRent ? (
+                <View className="bg-sage-soft border border-sage/10 px-2.5 py-0.5 rounded-full">
+                  <Text className="font-inter text-sage text-[10px] font-bold uppercase tracking-wider">Rent Paid</Text>
+                </View>
+              ) : isOverdue ? (
+                <View className="bg-rose-soft border border-rose/10 px-2.5 py-0.5 rounded-full">
+                  <Text className="font-inter text-rose text-[10px] font-bold uppercase tracking-wider">Rent Overdue</Text>
+                </View>
+              ) : (
+                <View className="bg-amber-soft border border-amber/10 px-2.5 py-0.5 rounded-full">
+                  <Text className="font-inter text-amber text-[10px] font-bold uppercase tracking-wider">
+                    {firstPendingStatus}
+                  </Text>
+                </View>
+              )}
+
+              {/* Deposit Badge */}
+              {m.securityDepositStatus === "PENDING" && Number(m.securityDepositAmount || 0) > 0 && !isCheckedOut && (
+                <View className="bg-amber-soft border border-amber/20 px-2.5 py-0.5 rounded-full flex-row items-center gap-1">
+                  <Ionicons name="shield-outline" size={11} color="#D97706" />
+                  <Text numberOfLines={1} className="font-inter text-amber text-[10px] font-bold uppercase tracking-tight">
+                    Deposit Due: ₹{Number(m.securityDepositAmount).toLocaleString("en-IN")}
+                  </Text>
+                </View>
+              )}
+              {m.securityDepositStatus === "PAID" && Number(m.securityDepositAmount || 0) > 0 && (
+                <View className="bg-sage-soft/60 border border-sage/20 px-2.5 py-0.5 rounded-full flex-row items-center gap-1">
+                  <Ionicons name="shield-checkmark" size={11} color="#3F6B52" />
+                  <Text numberOfLines={1} className="font-inter text-sage text-[10px] font-bold uppercase tracking-tight">
+                    Deposit Paid
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
 
           {/* Call & WhatsApp Actions */}
@@ -294,10 +316,52 @@ export default function MemberDetailScreen() {
             <DetailRow label="Monthly Rent" value={`₹${m.rentAmount}`} icon="cash-outline" />
             {(securityDepositEnabled || (m.securityDepositAmount !== undefined && m.securityDepositAmount > 0)) ? (
               <DetailRow
-                label="Security Deposit"
-                value={`₹${m.securityDepositAmount ?? 0} · ${m.securityDepositStatus === "PAID" ? "Paid" : "Pending"}`}
+                label="Security Deposit (One-time)"
+                value={`₹${m.securityDepositAmount ?? 0} · ${m.securityDepositStatus === "PAID" ? "Paid" : "Due"}`}
                 icon="shield-checkmark-outline"
               />
+            ) : null}
+            {m.securityDepositStatus === "PENDING" && (m.securityDepositAmount ?? 0) > 0 && !isCheckedOut ? (
+              <View className="mt-2 mb-3 bg-amber-soft/40 border border-amber/20 rounded-xl p-3 flex-row items-center justify-between">
+                <View className="flex-1 mr-3">
+                  <View className="flex-row items-center gap-1.5 mb-0.5">
+                    <Ionicons name="shield-outline" size={14} color="#D97706" />
+                    <Text className="font-inter font-bold text-xs text-ink-dark">
+                      Deposit Due: ₹{m.securityDepositAmount}
+                    </Text>
+                  </View>
+                  <Text className="font-inter text-[11px] text-ink-soft">
+                    One-time security deposit is pending
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  delayPressIn={0}
+                  onPress={() => setDepositModalOpen(true)}
+                  activeOpacity={0.8}
+                  className="bg-amber px-3.5 py-2 rounded-lg flex-row items-center gap-1 shadow-sm"
+                >
+                  <Ionicons name="cash-outline" size={13} color="#FFFFFF" />
+                  <Text className="font-inter font-bold text-white text-xs">Collect</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+            {m.securityDepositStatus === "PAID" && (m.securityDepositAmount ?? 0) > 0 ? (
+              <View className="mt-2 mb-3 bg-[#3F6B52]/10 border border-[#3F6B52]/20 rounded-xl p-3 flex-row items-center justify-between">
+                <View className="flex-row items-center gap-2">
+                  <Ionicons name="shield-checkmark" size={16} color="#3F6B52" />
+                  <View>
+                    <Text className="font-inter font-bold text-xs text-[#3F6B52]">
+                      Security Deposit Paid · ₹{m.securityDepositAmount}
+                    </Text>
+                    <Text className="font-inter text-[11px] text-ink-soft">
+                      {m.securityDepositPaidDate ? `Paid ${formatDateDDMMYYYY(m.securityDepositPaidDate)}` : "Paid"} · {m.securityDepositPaymentMethod || "Cash"}
+                    </Text>
+                  </View>
+                </View>
+                <View className="bg-[#3F6B52] px-2 py-0.5 rounded-full">
+                  <Text className="font-inter text-[10px] font-bold text-white uppercase">Paid</Text>
+                </View>
+              </View>
             ) : null}
             <DetailRow label="Joining Date" value={formatDateDDMMYYYY(m.joiningDate)} icon="calendar-outline" />
             <DetailRow label="Stay Commitment" value={m.stayType} icon="time-outline" />
@@ -589,6 +653,21 @@ export default function MemberDetailScreen() {
             </View>
           </View>
         </Modal>
+
+        <SecurityDepositPayModal
+          visible={depositModalOpen}
+          onClose={() => setDepositModalOpen(false)}
+          member={{
+            _id: m._id,
+            name: m.name,
+            roomNumber: typeof displayRoom === "string" ? displayRoom : String(displayRoom),
+            securityDepositAmount: m.securityDepositAmount,
+            phone: m.phone,
+          }}
+          onSuccess={() => {
+            void q.refetch();
+          }}
+        />
       </ScrollView>
     </View>
   );

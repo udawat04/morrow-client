@@ -486,7 +486,7 @@ export default function MembersListScreen() {
                         <Text className="font-inter font-bold text-sm text-ink-dark" numberOfLines={1}>
                           {displayName}
                         </Text>
-                        <Text className="font-inter text-xs text-ink-soft mt-0.5">
+                        <Text className="font-inter text-xs text-ink-soft mt-0.5" numberOfLines={1}>
                           Room {displayRoom} · <Text className="font-plex text-ink-dark font-bold">₹{displayRent.toLocaleString("en-IN")}</Text>/mo
                         </Text>
                       </View>
@@ -511,14 +511,14 @@ export default function MembersListScreen() {
                   </View>
 
                   {/* Details Block */}
-                  <View className="flex-row justify-between items-center bg-bone rounded-[12px] p-3 my-4 border border-line">
+                  <View className="flex-row justify-between items-center bg-bone rounded-[12px] p-3 my-4 border border-line flex-wrap gap-2">
                     <View className="flex-row items-center gap-1">
                       <Ionicons
                         name={isCheckedOut ? "log-out-outline" : "calendar-outline"}
                         size={12}
                         color="#64748B"
                       />
-                      <Text className="font-inter font-semibold text-[10.5px] text-ink-soft">
+                      <Text className="font-inter font-semibold text-[10.5px] text-ink-soft" numberOfLines={1}>
                         {isCheckedOut
                           ? `Out: ${safeMember.checkedOutAt ? new Date(safeMember.checkedOutAt).toLocaleDateString() : "—"}`
                           : `In: ${safeMember.joiningDate ? new Date(safeMember.joiningDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : "—"}`}
@@ -528,7 +528,7 @@ export default function MembersListScreen() {
                     {safeMember.phone ? (
                       <View className="flex-row items-center gap-1">
                         <Ionicons name="call-outline" size={12} color="#64748B" />
-                        <Text className="font-inter font-semibold text-[10.5px] text-ink-soft">
+                        <Text className="font-inter font-semibold text-[10.5px] text-ink-soft" numberOfLines={1}>
                           {safeMember.phone}
                         </Text>
                       </View>
@@ -536,7 +536,7 @@ export default function MembersListScreen() {
 
                     <View className="flex-row items-center gap-1">
                       <Ionicons name="briefcase-outline" size={12} color="#64748B" />
-                      <Text className="font-inter font-semibold text-[10.5px] text-ink-soft uppercase tracking-wider">
+                      <Text className="font-inter font-semibold text-[10.5px] text-ink-soft uppercase tracking-wider" numberOfLines={1}>
                         {occupationStr === "JOB" ? "Job" : occupationStr === "COLLEGE" ? "College" : "Other"}
                       </Text>
                     </View>
@@ -548,23 +548,43 @@ export default function MembersListScreen() {
                   {/* Footer */}
                   <View className="flex-row items-center justify-between">
                     {/* Status chips */}
-                    {isCheckedOut ? (
-                      <View className="bg-rose-soft border border-rose/10 px-2.5 py-0.5 rounded-[8px]">
-                        <Text className="font-inter text-rose text-[9px] font-bold uppercase tracking-wider">Checked Out</Text>
-                      </View>
-                    ) : rentStatusText === "Paid" ? (
-                      <View className="bg-sage-soft border border-sage/10 px-2.5 py-0.5 rounded-[8px]">
-                        <Text className="font-inter text-sage text-[9px] font-bold uppercase tracking-wider">Rent Paid</Text>
-                      </View>
-                    ) : rentStatusText === "PARTIAL" ? (
-                      <View className="bg-amber-soft border border-amber/10 px-2.5 py-0.5 rounded-[8px]">
-                        <Text className="font-inter text-amber text-[9px] font-bold uppercase tracking-wider">Partial Rent</Text>
-                      </View>
-                    ) : (
-                      <View className="bg-rose-soft border border-rose/10 px-2.5 py-0.5 rounded-[8px]">
-                        <Text className="font-inter text-rose text-[9px] font-bold uppercase tracking-wider font-semibold">Rent Due</Text>
-                      </View>
-                    )}
+                    <View className="flex-row items-center gap-1.5 flex-wrap flex-1 mr-2">
+                      {isCheckedOut ? (
+                        <View className="bg-rose-soft border border-rose/10 px-2.5 py-0.5 rounded-[8px]">
+                          <Text className="font-inter text-rose text-[9px] font-bold uppercase tracking-wider">Checked Out</Text>
+                        </View>
+                      ) : rentStatusText === "Paid" ? (
+                        <View className="bg-sage-soft border border-sage/10 px-2.5 py-0.5 rounded-[8px]">
+                          <Text className="font-inter text-sage text-[9px] font-bold uppercase tracking-wider">Rent Paid</Text>
+                        </View>
+                      ) : rentStatusText === "PARTIAL" ? (
+                        <View className="bg-amber-soft border border-amber/10 px-2.5 py-0.5 rounded-[8px]">
+                          <Text className="font-inter text-amber text-[9px] font-bold uppercase tracking-wider">Partial Rent</Text>
+                        </View>
+                      ) : (
+                        <View className="bg-rose-soft border border-rose/10 px-2.5 py-0.5 rounded-[8px]">
+                          <Text className="font-inter text-rose text-[9px] font-bold uppercase tracking-wider font-semibold">Rent Due</Text>
+                        </View>
+                      )}
+
+                      {/* Security Deposit Badge */}
+                      {safeMember.securityDepositStatus === "PENDING" && Number(safeMember.securityDepositAmount || 0) > 0 && !isCheckedOut && (
+                        <View className="bg-amber-soft border border-amber/20 px-2.5 py-0.5 rounded-[8px] flex-row items-center gap-1">
+                          <Ionicons name="shield-outline" size={10} color="#D97706" />
+                          <Text numberOfLines={1} className="font-inter text-amber text-[9px] font-bold uppercase tracking-tight">
+                            Deposit Due: ₹{Number(safeMember.securityDepositAmount).toLocaleString("en-IN")}
+                          </Text>
+                        </View>
+                      )}
+                      {safeMember.securityDepositStatus === "PAID" && Number(safeMember.securityDepositAmount || 0) > 0 && !isCheckedOut && (
+                        <View className="bg-sage-soft/60 border border-sage/20 px-2 py-0.5 rounded-[8px] flex-row items-center gap-1">
+                          <Ionicons name="shield-checkmark" size={10} color="#3F6B52" />
+                          <Text numberOfLines={1} className="font-inter text-sage text-[9px] font-bold uppercase tracking-tight">
+                            Deposit Paid
+                          </Text>
+                        </View>
+                      )}
+                    </View>
 
                     {/* Checkout CTA */}
                     {!isCheckedOut && (

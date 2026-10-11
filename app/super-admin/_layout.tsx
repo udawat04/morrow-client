@@ -1,6 +1,20 @@
-import { Stack } from "expo-router";
+import { Stack, router } from "expo-router";
+import { useEffect } from "react";
+import { useAuth } from "../../src/auth/auth-context";
 
 export default function SuperAdminLayout() {
+  const { user, isLoading } = useAuth();
+
+  useEffect(() => {
+    if (!isLoading && (!user || user.role !== "SUPER_ADMIN")) {
+      router.replace("/login");
+    }
+  }, [user, isLoading]);
+
+  if (isLoading || !user || user.role !== "SUPER_ADMIN") {
+    return null;
+  }
+
   return (
     <Stack
       screenOptions={{
@@ -9,20 +23,21 @@ export default function SuperAdminLayout() {
         headerBackButtonDisplayMode: "generic",
 
         headerStyle: {
-          backgroundColor: "#FAF7F1",
+          backgroundColor: "#FFFFFF",
         },
 
-        headerTintColor: "#1B2A4C",
+        headerTintColor: "#0F172A",
 
         headerTitleStyle: {
           fontFamily: "System",
-          fontWeight: "600",
+          fontWeight: "700",
+          fontSize: 16,
         },
 
         headerShadowVisible: false,
 
         contentStyle: {
-          backgroundColor: "#FAF7F1",
+          backgroundColor: "#F8FAFC",
         },
       }}
     >
@@ -32,6 +47,13 @@ export default function SuperAdminLayout() {
           headerShown: false,
           title: "Back",
           headerBackTitle: "Back",
+        }}
+      />
+
+      <Stack.Screen
+        name="approvals"
+        options={{
+          title: "Payment Approvals",
         }}
       />
 

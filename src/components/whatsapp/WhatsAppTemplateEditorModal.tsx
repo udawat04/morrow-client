@@ -42,7 +42,7 @@ export default function WhatsAppTemplateEditorModal({
   visible,
   onClose,
   tenantId,
-  pgName = "Quick PG",
+  pgName = "PG Quick",
   ownerUpi = "owner@upi",
 }: WhatsAppTemplateEditorModalProps) {
   const toast = useToast();
@@ -171,7 +171,7 @@ export default function WhatsAppTemplateEditorModal({
   const previewVariables = useMemo(() => {
     return {
       name: language === "hi" ? "राहुल शर्मा" : "Rahul Sharma",
-      pg_name: pgName || "Quick PG",
+      pg_name: pgName || "PG Quick",
       amount: "₹8,500",
       room: language === "hi" ? "कमरा 204" : "Room 204",
       breakdown:

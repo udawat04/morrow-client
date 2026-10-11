@@ -64,8 +64,8 @@ export default function PGOwnerLayout() {
       <Stack.Screen name="expenses/add" options={{ title: "Add Expense" }} />
       <Stack.Screen name="expenses/edit" options={{ title: "Edit Expense" }} />
       <Stack.Screen name="expenses/history" options={{ title: "Expense History" }} />
-      <Stack.Screen name="expenses/categories" options={{ title: "Categories" }} />
-      <Stack.Screen name="expenses/products" options={{ title: "Products" }} />
+      <Stack.Screen name="expenses/categories" options={{ title: "Categories", headerShown: false }} />
+      <Stack.Screen name="expenses/products" options={{ title: "Products", headerShown: false }} />
       <Stack.Screen name="expenses/[id]" options={{ title: "Expense Details" }} />
     </Stack>
   );

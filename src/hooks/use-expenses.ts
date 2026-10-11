@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createExpense, createExpenseCategory, createExpenseProduct, deactivateExpenseCategory, deleteExpense, getExpenseByDate, getExpenseCategories, getExpenseHistory, getExpenseProducts, getTodayExpense, quickAddExpenseProduct, updateExpense, updateExpenseCategory, updateExpenseProduct, requestEditExpense, approveEditExpense, rejectEditExpense } from "../api/expenses.api";
+import { createExpense, createExpenseCategory, createExpenseProduct, deactivateExpenseCategory, deleteExpense, getExpenseByDate, getExpenseCategories, getExpenseHistory, getExpenseProducts, getTodayExpense, quickAddExpenseProduct, updateExpense, updateExpenseCategory, updateExpenseProduct, deleteExpenseProduct, requestEditExpense, approveEditExpense, rejectEditExpense } from "../api/expenses.api";
 import type { CreateExpenseInput, ExpensePaymentMethod } from "../types/expense.types";
 import { useAuth } from "../auth/auth-context";
 
@@ -51,6 +51,7 @@ export function useDeactivateExpenseCategory() { const qc = useQueryClient(); re
 export function useCreateExpenseProduct() { const qc = useQueryClient(); return useMutation({ mutationFn: ({ name, categoryId }: { name: string; categoryId?: string }) => createExpenseProduct(name, categoryId), onSuccess: () => { void qc.invalidateQueries({ queryKey: expenseKeys.products() }); } }); }
 export function useQuickAddExpenseProduct() { const qc = useQueryClient(); return useMutation({ mutationFn: quickAddExpenseProduct, onSuccess: () => { void qc.invalidateQueries({ queryKey: expenseKeys.products() }); } }); }
 export function useUpdateExpenseProduct() { const qc = useQueryClient(); return useMutation({ mutationFn: ({ id, input }: { id: string; input: { name?: string; categoryId?: string | null; isActive?: boolean } }) => updateExpenseProduct(id, input), onSuccess: () => { void qc.invalidateQueries({ queryKey: expenseKeys.products() }); } }); }
+export function useDeleteExpenseProduct() { const qc = useQueryClient(); return useMutation({ mutationFn: deleteExpenseProduct, onSuccess: () => { void qc.invalidateQueries({ queryKey: expenseKeys.products() }); } }); }
 
 export function useRequestEditExpense() { const qc = useQueryClient(); return useMutation({ mutationFn: requestEditExpense, onSuccess: () => { void qc.invalidateQueries({ queryKey: expenseKeys.all }); } }); }
 export function useApproveEditExpense() { const qc = useQueryClient(); return useMutation({ mutationFn: approveEditExpense, onSuccess: () => { void qc.invalidateQueries({ queryKey: expenseKeys.all }); } }); }

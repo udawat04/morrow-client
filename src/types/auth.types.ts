@@ -17,6 +17,7 @@ export interface AuthUser {
   assignedPgIds?: string[];
   status?: UserStatus;
   securityDepositEnabled?: boolean;
+  defaultSecurityDepositAmount?: number;
 }
 
 export interface LoginRequest {
@@ -125,6 +126,12 @@ export interface MeResponse {
     status: string;
     photo?: string | null;
     securityDepositEnabled?: boolean;
+    defaultSecurityDepositAmount?: number;
+    gateOpeningTime?: string | null;
+    gateClosingTime?: string | null;
+    rentPaymentWindow?: { startDay: number; endDay: number };
+    address?: string;
+    ownerLivesInPG?: boolean;
   } | null;
   organization?: {
     id: string;

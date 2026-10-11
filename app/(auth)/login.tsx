@@ -40,8 +40,8 @@ export default function LoginScreen() {
 
   const colorScheme = useColorScheme();
   const logoSource = colorScheme === "dark"
-    ? require("../../assets/images/quickpg-dark-app-icon.png")
-    : require("../../assets/images/quickpg-light-app-icon.png");
+    ? require("../../assets/images/pg-quick-dark-appicon.png")
+    : require("../../assets/images/pg-quick-light-appicon.png");
 
   return (
     <KeyboardAvoidingView
@@ -61,7 +61,7 @@ export default function LoginScreen() {
               className="h-24 w-56 mb-3"
               resizeMode="contain"
             />
-            <Text className="font-fraunces text-3xl font-bold text-text-heading">Quick PG</Text>
+            <Text className="font-fraunces text-3xl font-bold text-text-heading">PG Quick</Text>
             <Text className="font-inter text-sm text-text-secondary mt-1 text-center">
               Property & Multi-PG Management
             </Text>

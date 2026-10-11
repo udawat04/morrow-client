@@ -34,34 +34,34 @@ import { useToast } from "../../src/components/ui/Toast";
 const DEFAULT_SINGLE_PLANS: PlanItem[] = [
   {
     _id: "p1",
-    name: "Free",
+    name: "Free Trial (1 Month)",
     code: "single_free",
     type: "SINGLE_PG",
     price: 0,
-    billingPeriod: "MONTHLY",
-    description: "Great for individual owners getting started",
-    maxMembers: 15,
-    maxRooms: 5,
+    billingPeriod: "TRIAL",
+    description: "1-Month full trial for independent PG owners. Account locks after 30 days.",
+    maxMembers: 25,
+    maxRooms: 10,
     isPopular: false,
     features: {
       rentManagement: true,
       expenses: true,
-      reports: false,
-      whatsappReminders: false,
+      reports: true,
+      whatsappReminders: true,
       auditVisibility: false,
     },
   },
   {
     _id: "p2",
-    name: "Basic",
+    name: "Starter (1 Month)",
     code: "single_basic",
     type: "SINGLE_PG",
     price: 499,
     billingPeriod: "MONTHLY",
-    description: "Best for growing PGs with automated billing",
-    maxMembers: 50,
-    maxRooms: 20,
-    isPopular: true,
+    description: "Standard monthly plan for growing single PGs",
+    maxMembers: 75,
+    maxRooms: 30,
+    isPopular: false,
     features: {
       rentManagement: true,
       expenses: true,
@@ -72,15 +72,15 @@ const DEFAULT_SINGLE_PLANS: PlanItem[] = [
   },
   {
     _id: "p3",
-    name: "Pro",
-    code: "single_pro",
+    name: "Pro (3 Months)",
+    code: "single_pro_3m",
     type: "SINGLE_PG",
-    price: 999,
-    billingPeriod: "MONTHLY",
-    description: "Full suite with unlimited reports & WhatsApp automation",
-    maxMembers: 150,
-    maxRooms: 60,
-    isPopular: false,
+    price: 1299,
+    billingPeriod: "QUARTERLY",
+    description: "3-Month discounted plan with priority features and audit visibility",
+    maxMembers: 250,
+    maxRooms: 100,
+    isPopular: true,
     features: {
       rentManagement: true,
       expenses: true,
@@ -94,16 +94,16 @@ const DEFAULT_SINGLE_PLANS: PlanItem[] = [
 const DEFAULT_ORG_PLANS: PlanItem[] = [
   {
     _id: "o1",
-    name: "Growth",
-    code: "org_growth",
+    name: "Org Free Trial (1 Month)",
+    code: "org_free",
     type: "ORGANIZATION",
-    price: 1499,
-    billingPeriod: "MONTHLY",
-    description: "Up to 3 PG branches with centralized oversight",
-    maxPgs: 3,
-    maxMembers: 200,
-    maxRooms: 80,
-    isPopular: true,
+    price: 0,
+    billingPeriod: "TRIAL",
+    description: "1-Month full trial for multi-property operators. Locks after 30 days.",
+    maxPgs: 2,
+    maxMembers: 50,
+    maxRooms: 20,
+    isPopular: false,
     features: {
       multiplePgs: true,
       managerAccounts: true,
@@ -114,36 +114,36 @@ const DEFAULT_ORG_PLANS: PlanItem[] = [
   },
   {
     _id: "o2",
-    name: "Business",
-    code: "org_business",
+    name: "Growth (1 Month)",
+    code: "org_growth",
     type: "ORGANIZATION",
-    price: 2999,
+    price: 1499,
     billingPeriod: "MONTHLY",
-    description: "Multi-branch PG chain with manager logins & roles",
-    maxPgs: 8,
-    maxMembers: 600,
-    maxRooms: 250,
+    description: "Up to 5 PG branches with centralized oversight (1 Month)",
+    maxPgs: 5,
+    maxMembers: 250,
+    maxRooms: 100,
     isPopular: false,
     features: {
       multiplePgs: true,
       managerAccounts: true,
       reports: true,
       whatsappReminders: true,
-      customBranding: true,
+      customBranding: false,
     },
   },
   {
     _id: "o3",
-    name: "Enterprise",
-    code: "org_enterprise",
+    name: "Business (3 Months)",
+    code: "org_business_3m",
     type: "ORGANIZATION",
-    price: 5999,
-    billingPeriod: "MONTHLY",
-    description: "Unlimited properties, custom branding & dedicated SLA",
-    maxPgs: 25,
-    maxMembers: 2500,
-    maxRooms: 1000,
-    isPopular: false,
+    price: 3999,
+    billingPeriod: "QUARTERLY",
+    description: "3-Month discounted plan for multi-branch PG networks",
+    maxPgs: 15,
+    maxMembers: 750,
+    maxRooms: 300,
+    isPopular: true,
     features: {
       multiplePgs: true,
       managerAccounts: true,
@@ -425,7 +425,7 @@ export default function SignupScreen() {
       if (mode === "SINGLE_PG") {
         await signup({ ...(pendingValues as SignupFormValues), otp: otpCode.trim(), tenantPhoto });
         setIsOtpModalVisible(false);
-        toast.show("PG account created successfully! Welcome to Quick PG.", "success");
+        toast.show("PG account created successfully! Welcome to PG Quick.", "success");
         setTimeout(() => {
           router.replace("/login");
         }, 1200);
@@ -436,7 +436,7 @@ export default function SignupScreen() {
           tenantPhoto,
         });
         setIsOtpModalVisible(false);
-        toast.show("Organization created successfully! Welcome to Quick PG.", "success");
+        toast.show("Organization created successfully! Welcome to PG Quick.", "success");
         setTimeout(() => {
           router.replace("/login");
         }, 1200);

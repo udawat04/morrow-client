@@ -11,12 +11,13 @@ interface AuthContextValue {
   selectedPgId: string | null;
   selectedPgName: string | null;
   securityDepositEnabled: boolean;
+  defaultSecurityDepositAmount: number;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (credentials: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
   restoreSession: () => Promise<void>;
-  switchPg: (pgId: string | null, pgName?: string | null, hasDeposit?: boolean) => void;
+  switchPg: (pgId: string | null, pgName?: string | null, hasDeposit?: boolean, defaultDeposit?: number) => void;
   refreshMe: () => Promise<void>;
 }
 
@@ -34,6 +35,7 @@ function mapMe(me: MeResponse): AuthUser {
     assignedPgIds: me.assignedPgIds,
     status: me.status,
     securityDepositEnabled: me.tenant?.securityDepositEnabled ?? false,
+    defaultSecurityDepositAmount: me.tenant?.defaultSecurityDepositAmount ?? 0,
   };
 }
 
@@ -42,15 +44,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [selectedPgId, setSelectedPgIdState] = useState<string | null>(null);
   const [selectedPgName, setSelectedPgName] = useState<string | null>(null);
   const [securityDepositEnabled, setSecurityDepositEnabled] = useState(false);
+  const [defaultSecurityDepositAmount, setDefaultSecurityDepositAmount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const queryClient = useQueryClient();
 
-  const switchPg = useCallback((pgId: string | null, pgName?: string | null, hasDeposit?: boolean) => {
+  const switchPg = useCallback((pgId: string | null, pgName?: string | null, hasDeposit?: boolean, defaultDeposit?: number) => {
     setSelectedPgIdState(pgId);
     setSelectedPgName(pgName ?? null);
     setSelectedPgContext(pgId);
     if (hasDeposit !== undefined) {
       setSecurityDepositEnabled(hasDeposit);
+    }
+    if (defaultDeposit !== undefined) {
+      setDefaultSecurityDepositAmount(defaultDeposit);
     }
     // Immediately remove tenant-scoped queries from cache so that
     // data from a previous PG is never shown even for a second
@@ -76,8 +82,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const mapped = mapMe(me);
       setUser(mapped);
       setSecurityDepositEnabled(mapped.securityDepositEnabled ?? false);
+      setDefaultSecurityDepositAmount(mapped.defaultSecurityDepositAmount ?? 0);
       if (mapped.role !== "ORGANIZATION_OWNER" && mapped.tenantId && !selectedPgId) {
-        switchPg(mapped.tenantId, me.tenant?.name ?? null, mapped.securityDepositEnabled);
+        switchPg(mapped.tenantId, me.tenant?.name ?? null, mapped.securityDepositEnabled, mapped.defaultSecurityDepositAmount);
       }
     } catch {
       // Ignored
@@ -107,8 +114,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const mapped = mapMe(meData);
       setUser(mapped);
       setSecurityDepositEnabled(mapped.securityDepositEnabled ?? false);
+      setDefaultSecurityDepositAmount(mapped.defaultSecurityDepositAmount ?? 0);
       if (mapped.role !== "ORGANIZATION_OWNER" && mapped.tenantId) {
-        switchPg(mapped.tenantId, meData.tenant?.name ?? null, mapped.securityDepositEnabled);
+        switchPg(mapped.tenantId, meData.tenant?.name ?? null, mapped.securityDepositEnabled, mapped.defaultSecurityDepositAmount);
       }
     } catch {
       await clearTokens();
@@ -125,10 +133,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     await saveTokens(response.accessToken, response.refreshToken);
     setUser(response.user);
     setSecurityDepositEnabled(response.user.securityDepositEnabled ?? false);
+    setDefaultSecurityDepositAmount(response.user.defaultSecurityDepositAmount ?? 0);
     if (response.user.role === "ORGANIZATION_OWNER") {
       switchPg(null, null);
     } else if (response.user.tenantId) {
-      switchPg(response.user.tenantId, null, response.user.securityDepositEnabled);
+      switchPg(response.user.tenantId, null, response.user.securityDepositEnabled, response.user.defaultSecurityDepositAmount);
     }
   }, [switchPg]);
 
@@ -136,6 +145,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const refreshToken = await getRefreshToken();
     try {
       if (refreshToken) await logoutApi(refreshToken);
+    } catch (err) {
+      console.warn("Logout API warning:", err);
     } finally {
       await clearTokens();
       queryClient.clear();
@@ -158,6 +169,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         selectedPgId,
         selectedPgName,
         securityDepositEnabled,
+        defaultSecurityDepositAmount,
         isLoading,
         isAuthenticated: user !== null,
         login,

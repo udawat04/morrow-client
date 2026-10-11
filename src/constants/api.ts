@@ -25,6 +25,7 @@ export const API = {
   PGS: {
     DELETE_REQUEST: (pgId: string) => `/api/pgs/${pgId}/delete-request`,
     DELETE: (pgId: string) => `/api/pgs/${pgId}`,
+    SETTINGS: (pgId: string) => `/api/tenants/${pgId}/settings`,
   },
 
   SUPER_ADMIN: {
@@ -42,6 +43,8 @@ export const API = {
     PLAN_STATUS: (id: string) => `/api/super-admin/plans/${id}/status`,
     SUBSCRIPTIONS: "/api/super-admin/subscriptions",
     SUBSCRIPTION_OVERRIDE: (id: string) => `/api/super-admin/subscriptions/${id}`,
+    SUBSCRIPTION_APPROVE: (id: string) => `/api/super-admin/subscriptions/${id}/approve`,
+    SUBSCRIPTION_REJECT: (id: string) => `/api/super-admin/subscriptions/${id}/reject`,
     PG_DELETION_REQUESTS: "/api/super-admin/pg-deletion-requests",
     PG_DELETION_REQUEST_BY_ID: (id: string) => `/api/super-admin/pg-deletion-requests/${id}`,
     PG_DELETION_REJECT: (id: string) => `/api/super-admin/pg-deletion-requests/${id}/reject`,
@@ -98,5 +101,7 @@ export const API = {
 
   PLANS: {
     BASE: "/api/plans",
+    MY_SUBSCRIPTION: "/api/plans/my-subscription",
+    SELECT: "/api/plans/select",
   },
 } as const;

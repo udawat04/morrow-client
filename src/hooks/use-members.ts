@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { checkoutMember, createMember, getMember, getMemberHistory, getMembers, updateMember } from "../api/members.api";
-import type { MemberFormInput } from "../types/member.types";
+import { checkoutMember, createMember, getMember, getMemberHistory, getMembers, payMemberSecurityDeposit, updateMember } from "../api/members.api";
+import type { MemberFormInput, PaySecurityDepositInput } from "../types/member.types";
 import { useAuth } from "../auth/auth-context";
 
 export const memberKeys = {
@@ -54,4 +54,18 @@ export function useCheckoutMember() {
     void queryClient.invalidateQueries({ queryKey: ["rooms"] });
     void queryClient.invalidateQueries({ queryKey: ["rents"] });
   }});
+}
+
+export function usePaySecurityDeposit() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: PaySecurityDepositInput }) =>
+      payMemberSecurityDeposit(id, input),
+    onSuccess: (member) => {
+      queryClient.setQueryData(memberKeys.detail(member._id), member);
+      void queryClient.invalidateQueries({ queryKey: memberKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["rents"] });
+      void queryClient.invalidateQueries({ queryKey: ["member-rents", member._id] });
+    },
+  });
 }

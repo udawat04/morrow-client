@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -10,16 +9,29 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useAuth } from "../../../src/auth/auth-context";
 import {
   requestSuperAdminOtp,
   verifySuperAdminOtpAndUpdate,
 } from "../../../src/api/super-admin";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useToast } from "../../../src/components/ui/Toast";
 
 export default function SuperAdminProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
+  const toast = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (err) {
+      console.warn("Logout error:", err);
+    } finally {
+      router.replace("/login");
+    }
+  };
 
   // OTP Modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -46,220 +58,219 @@ export default function SuperAdminProfileScreen() {
 
   const handleRequestOtp = async () => {
     if (changeType === "EMAIL" && !newEmail.trim()) {
-      Alert.alert("Required", "Please enter your new email address.");
+      toast.show("Please enter your new email address.", "error");
       return;
     }
 
     if (changeType === "PASSWORD") {
       if (!newPassword || newPassword.length < 8) {
-        Alert.alert("Password Requirements", "Password must contain at least 8 characters.");
+        toast.show("Password must contain at least 8 characters.", "error");
         return;
       }
       if (newPassword !== confirmPassword) {
-        Alert.alert("Password Mismatch", "Passwords do not match.");
+        toast.show("Passwords do not match.", "error");
         return;
       }
     }
 
     setIsLoading(true);
     try {
-      const res = await requestSuperAdminOtp({
-        type: changeType,
-        targetValue: changeType === "EMAIL" ? newEmail.trim() : user?.email,
-      });
-      Alert.alert("Security OTP Sent", res.message || "A 6-digit OTP code has been dispatched to your email.");
+      const targetVal = changeType === "EMAIL" ? newEmail.trim() : undefined;
+      await requestSuperAdminOtp({ type: changeType, targetValue: targetVal });
+      toast.show("OTP verification code sent to your registered email.", "success");
       setStep("VERIFY");
     } catch (err: any) {
-      Alert.alert("OTP Request Failed", err?.response?.data?.message || "Failed to send OTP.");
+      toast.show(err?.response?.data?.message || "Failed to request OTP code.", "error");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleVerifyAndUpdate = async () => {
-    if (!otpCode.trim() || otpCode.trim().length < 6) {
-      Alert.alert("Invalid Code", "Please enter the complete 6-digit OTP code.");
+  const handleVerifyOtp = async () => {
+    if (!otpCode || otpCode.length !== 6) {
+      toast.show("Please enter the 6-digit OTP code.", "error");
       return;
     }
 
     setIsLoading(true);
     try {
-      const res = await verifySuperAdminOtpAndUpdate({
+      await verifySuperAdminOtpAndUpdate({
         type: changeType,
         otp: otpCode.trim(),
         newEmail: changeType === "EMAIL" ? newEmail.trim() : undefined,
         newPassword: changeType === "PASSWORD" ? newPassword : undefined,
       });
-      Alert.alert(
-        "Credentials Updated",
-        res.message || "Credentials successfully updated. Please log in again.",
-        [{ text: "OK", onPress: () => logout() }],
+
+      toast.show(
+        changeType === "EMAIL" ? "Super Admin email updated successfully!" : "Super Admin password updated!",
+        "success"
       );
       setModalOpen(false);
     } catch (err: any) {
-      Alert.alert("Verification Failed", err?.response?.data?.message || "Invalid OTP code.");
+      toast.show(err?.response?.data?.message || "Invalid or expired OTP code.", "error");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <View className="flex-1 bg-parchment" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-app-bg" style={{ paddingTop: insets.top }}>
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 16,
-          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 96,
         }}
       >
-      {/* Header */}
-      <View className="mb-6">
-        <Text className="font-inter font-bold text-xs uppercase tracking-widest text-slate">
-          Security Settings
-        </Text>
-        <Text className="font-fraunces text-3xl text-ink mt-1">Super Admin Account</Text>
-      </View>
+        {/* Header */}
+        <View className="mb-5">
+          <Text className="font-inter font-bold text-xs uppercase tracking-widest text-text-secondary">
+            Account & Security
+          </Text>
+          <Text className="font-fraunces text-3xl font-bold text-text-heading mt-0.5">
+            Admin Profile
+          </Text>
+          <Text className="font-inter text-xs text-text-secondary mt-1">
+            Super Administrator authentication credentials, OTP verification, and access controls.
+          </Text>
+        </View>
 
-      {/* Profile Card */}
-      <View className="bg-white rounded-3xl p-5 border border-slate/15 mb-6 shadow-sm">
-        <View className="flex-row items-center gap-4 mb-4">
-          <View className="w-16 h-16 rounded-full bg-ink items-center justify-center">
-            <Text className="font-fraunces text-2xl text-gold font-bold">SA</Text>
-          </View>
-          <View className="flex-1">
-            <Text className="font-fraunces text-xl text-ink font-bold">{user?.name || "Super Admin"}</Text>
-            <Text className="font-inter text-slate text-xs mt-0.5">{user?.email}</Text>
-            <View className="bg-gold/15 px-2.5 py-0.5 rounded-full self-start mt-2 border border-gold/30">
-              <Text className="font-inter font-bold text-[10px] text-gold uppercase tracking-wider">
-                Full Platform Authority
+        {/* Profile Card */}
+        <View className="bg-white rounded-3xl p-5 border border-card-border mb-5 shadow-xs">
+          <View className="flex-row items-center gap-4 mb-4">
+            <View className="w-14 h-14 rounded-2xl bg-brand-navy items-center justify-center">
+              <Ionicons name="shield-checkmark" size={28} color="#FFFFFF" />
+            </View>
+            <View className="flex-1 min-w-0">
+              <Text className="font-inter font-bold text-lg text-text-heading" numberOfLines={1}>
+                {user?.name || "Super Administrator"}
               </Text>
+              <Text className="font-inter text-xs text-text-secondary mt-0.5" numberOfLines={1}>
+                {user?.email || "admin@example.com"}
+              </Text>
+              <View className="bg-indigo-soft px-2.5 py-0.5 rounded-full border border-indigo-border self-start mt-1.5">
+                <Text className="font-inter text-[10px] font-bold text-indigo-accent">
+                  SUPER ADMIN LEVEL
+                </Text>
+              </View>
             </View>
           </View>
-        </View>
 
-        <View className="pt-3 border-t border-slate/10 gap-2">
-          <View className="flex-row justify-between">
-            <Text className="font-inter text-xs text-slate">Role</Text>
-            <Text className="font-inter font-bold text-xs text-ink">{user?.role}</Text>
-          </View>
-          <View className="flex-row justify-between">
-            <Text className="font-inter text-xs text-slate">Status</Text>
-            <Text className="font-inter font-bold text-xs text-forest">{user?.status || "ACTIVE"}</Text>
+          <View className="pt-3 border-t border-card-border flex-row justify-between">
+            <Text className="font-inter text-xs text-text-secondary">Security Protocol</Text>
+            <Text className="font-inter font-bold text-xs text-emerald-accent">2FA OTP Enabled</Text>
           </View>
         </View>
-      </View>
 
-      {/* Security Actions Section */}
-      <View className="bg-white rounded-3xl p-5 border border-slate/15 mb-6 shadow-sm">
-        <Text className="font-fraunces text-lg text-ink mb-1">Sensitive Credential Changes</Text>
-        <Text className="font-inter text-slate text-xs leading-5 mb-4">
-          For platform security, email and password modifications require two-factor OTP verification.
-        </Text>
+        {/* Security Actions */}
+        <View className="bg-white rounded-3xl p-5 border border-card-border mb-5 shadow-xs gap-3">
+          <Text className="font-fraunces text-lg font-bold text-text-heading mb-1">
+            Credential Management
+          </Text>
 
-        <View className="gap-3">
+          {/* Change Password */}
           <Pressable
             onPress={() => openChangeModal("PASSWORD")}
-            className="flex-row items-center justify-between p-4 rounded-2xl bg-parchment border border-slate/15"
+            className="flex-row items-center justify-between p-3.5 rounded-2xl bg-app-bg border border-card-border active:bg-slate-100"
           >
-            <View className="flex-row items-center gap-3">
-              <View className="w-10 h-10 rounded-full bg-ink/5 items-center justify-center">
-                <Ionicons name="key-outline" size={20} color="#1B2A4C" />
+            <View className="flex-row items-center gap-3 flex-1 min-w-0 pr-2">
+              <View className="w-10 h-10 rounded-xl bg-brand-blue-light items-center justify-center">
+                <Ionicons name="key-outline" size={20} color="#2563EB" />
               </View>
-              <View>
-                <Text className="font-inter font-bold text-sm text-ink">Change Password</Text>
-                <Text className="font-inter text-[11px] text-slate">Update master login password with OTP</Text>
+              <View className="flex-1 min-w-0">
+                <Text className="font-inter font-bold text-sm text-text-heading">Change Password</Text>
+                <Text className="font-inter text-xs text-text-secondary mt-0.5">Update master login password with OTP</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#5B6478" />
+            <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
           </Pressable>
 
+          {/* Change Email */}
           <Pressable
             onPress={() => openChangeModal("EMAIL")}
-            className="flex-row items-center justify-between p-4 rounded-2xl bg-parchment border border-slate/15"
+            className="flex-row items-center justify-between p-3.5 rounded-2xl bg-app-bg border border-card-border active:bg-slate-100"
           >
-            <View className="flex-row items-center gap-3">
-              <View className="w-10 h-10 rounded-full bg-ink/5 items-center justify-center">
-                <Ionicons name="mail-outline" size={20} color="#1B2A4C" />
+            <View className="flex-row items-center gap-3 flex-1 min-w-0 pr-2">
+              <View className="w-10 h-10 rounded-xl bg-indigo-soft items-center justify-center">
+                <Ionicons name="mail-outline" size={20} color="#4F46E5" />
               </View>
-              <View>
-                <Text className="font-inter font-bold text-sm text-ink">Update Primary Email</Text>
-                <Text className="font-inter text-[11px] text-slate">Change Super Admin address with OTP</Text>
+              <View className="flex-1 min-w-0">
+                <Text className="font-inter font-bold text-sm text-text-heading">Update Admin Email</Text>
+                <Text className="font-inter text-xs text-text-secondary mt-0.5">Transfer super admin email with OTP</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#5B6478" />
+            <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
           </Pressable>
         </View>
-      </View>
 
-      {/* Logout */}
-      <Pressable
-        onPress={logout}
-        className="h-14 rounded-2xl bg-rust/10 border border-rust/30 items-center justify-center flex-row gap-2"
-      >
-        <Ionicons name="log-out-outline" size={20} color="#C1502E" />
-        <Text className="font-inter font-bold text-sm text-rust">Sign Out of Super Admin</Text>
-      </Pressable>
+        {/* Logout Button */}
+        <Pressable
+          onPress={handleLogout}
+          className="h-12 rounded-2xl bg-rose-soft border border-rose-border items-center justify-center flex-row gap-2 active:opacity-90 shadow-xs"
+        >
+          <Ionicons name="log-out-outline" size={18} color="#E11D48" />
+          <Text className="font-inter font-bold text-xs text-rose-accent">Log Out of Super Admin</Text>
+        </Pressable>
+      </ScrollView>
 
-      {/* OTP Credential Modal */}
-      <Modal visible={modalOpen} animationType="slide" transparent>
-        <View className="flex-1 bg-ink/50 justify-end">
-          <View className="bg-parchment rounded-t-3xl p-6">
+      {/* OTP MODAL */}
+      <Modal visible={modalOpen} animationType="fade" transparent>
+        <View className="flex-1 bg-black/40 items-center justify-center px-6">
+          <View className="bg-white rounded-3xl p-6 w-full max-w-sm shadow-xl border border-card-border">
             <View className="flex-row items-center justify-between mb-3">
-              <Text className="font-fraunces text-2xl text-ink">
-                {changeType === "PASSWORD" ? "Change Password" : "Update Primary Email"}
+              <Text className="font-fraunces text-xl font-bold text-text-heading">
+                {changeType === "PASSWORD" ? "Change Password" : "Update Email"}
               </Text>
               <Pressable
                 onPress={() => setModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate/10 items-center justify-center"
+                className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
               >
-                <Ionicons name="close" size={20} color="#1B2A4C" />
+                <Ionicons name="close" size={18} color="#0F172A" />
               </Pressable>
             </View>
 
             {step === "REQUEST" ? (
               <>
-                <Text className="font-inter text-slate text-xs mb-4">
-                  Step 1: Enter your new credentials. A verification code will be sent to your current registered email
-                  ({user?.email}).
+                <Text className="font-inter text-xs text-text-secondary mb-3">
+                  Enter your new credentials below. A 6-digit OTP will be dispatched to verify your identity.
                 </Text>
 
                 {changeType === "EMAIL" ? (
                   <View className="mb-4">
-                    <Text className="font-inter font-semibold text-ink text-xs mb-1.5">New Email Address</Text>
+                    <Text className="font-inter font-semibold text-text-heading text-xs mb-1">New Email Address</Text>
                     <TextInput
-                      placeholder="admin@brand.com"
-                      placeholderTextColor="#5B6478"
+                      placeholder="admin@newdomain.com"
+                      placeholderTextColor="#94A3B8"
                       value={newEmail}
                       onChangeText={setNewEmail}
-                      keyboardType="email-address"
                       autoCapitalize="none"
-                      className="bg-white rounded-xl border border-slate/25 px-4 py-3 font-inter text-ink text-sm"
+                      keyboardType="email-address"
+                      className="bg-app-bg rounded-xl border border-card-border p-3 font-inter text-text-heading text-xs"
                     />
                   </View>
                 ) : (
                   <>
                     <View className="mb-3">
-                      <Text className="font-inter font-semibold text-ink text-xs mb-1.5">New Password</Text>
+                      <Text className="font-inter font-semibold text-text-heading text-xs mb-1">New Password</Text>
                       <TextInput
                         placeholder="At least 8 characters"
-                        placeholderTextColor="#5B6478"
+                        placeholderTextColor="#94A3B8"
                         value={newPassword}
                         onChangeText={setNewPassword}
                         secureTextEntry
-                        className="bg-white rounded-xl border border-slate/25 px-4 py-3 font-inter text-ink text-sm"
+                        className="bg-app-bg rounded-xl border border-card-border p-3 font-inter text-text-heading text-xs"
                       />
                     </View>
-
                     <View className="mb-4">
-                      <Text className="font-inter font-semibold text-ink text-xs mb-1.5">Confirm New Password</Text>
+                      <Text className="font-inter font-semibold text-text-heading text-xs mb-1">Confirm New Password</Text>
                       <TextInput
-                        placeholder="Re-enter new password"
-                        placeholderTextColor="#5B6478"
+                        placeholder="Re-type new password"
+                        placeholderTextColor="#94A3B8"
                         value={confirmPassword}
                         onChangeText={setConfirmPassword}
                         secureTextEntry
-                        className="bg-white rounded-xl border border-slate/25 px-4 py-3 font-inter text-ink text-sm"
+                        className="bg-app-bg rounded-xl border border-card-border p-3 font-inter text-text-heading text-xs"
                       />
                     </View>
                   </>
@@ -268,51 +279,47 @@ export default function SuperAdminProfileScreen() {
                 <Pressable
                   disabled={isLoading}
                   onPress={handleRequestOtp}
-                  className="h-12 rounded-2xl bg-ink items-center justify-center shadow-sm"
+                  className="h-11 rounded-2xl bg-brand-navy items-center justify-center active:bg-brand-navy-hover shadow-xs"
                 >
                   {isLoading ? (
-                    <ActivityIndicator color="#FAF7F1" />
+                    <ActivityIndicator color="#FFFFFF" size="small" />
                   ) : (
-                    <Text className="font-inter font-bold text-sm text-parchment">Send Verification OTP</Text>
+                    <Text className="font-inter font-bold text-xs text-white">Send OTP Code</Text>
                   )}
                 </Pressable>
               </>
             ) : (
               <>
-                <Text className="font-inter text-slate text-xs mb-4">
-                  Step 2: Enter the 6-digit OTP code sent to your registered email ({user?.email}).
+                <Text className="font-inter text-xs text-text-secondary mb-3">
+                  A 6-digit verification code has been dispatched. Enter it below to confirm:
                 </Text>
 
-                <View className="mb-4">
-                  <Text className="font-inter font-semibold text-ink text-xs mb-1.5">6-Digit Security Code</Text>
-                  <TextInput
-                    placeholder="123456"
-                    placeholderTextColor="#5B6478"
-                    value={otpCode}
-                    onChangeText={setOtpCode}
-                    keyboardType="numeric"
-                    maxLength={6}
-                    className="bg-white rounded-xl border border-slate/30 px-4 py-3 font-mono text-ink text-xl text-center tracking-widest font-bold"
-                  />
-                </View>
+                <TextInput
+                  placeholder="000000"
+                  placeholderTextColor="#94A3B8"
+                  value={otpCode}
+                  onChangeText={setOtpCode}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  className="bg-app-bg rounded-2xl border border-card-border p-3 font-mono text-center text-text-heading text-lg tracking-widest mb-4 font-bold"
+                />
 
-                <View className="flex-row gap-3">
+                <View className="flex-row gap-2">
                   <Pressable
                     onPress={() => setStep("REQUEST")}
-                    className="flex-1 h-12 rounded-xl bg-white border border-slate/30 items-center justify-center"
+                    className="flex-1 h-11 rounded-2xl border border-card-border items-center justify-center"
                   >
-                    <Text className="font-inter font-semibold text-sm text-ink">Back</Text>
+                    <Text className="font-inter font-semibold text-xs text-text-secondary">Back</Text>
                   </Pressable>
-
                   <Pressable
                     disabled={isLoading}
-                    onPress={handleVerifyAndUpdate}
-                    className="flex-1 h-12 rounded-xl bg-ink items-center justify-center"
+                    onPress={handleVerifyOtp}
+                    className="flex-1 h-11 rounded-2xl bg-emerald-accent items-center justify-center active:opacity-90 shadow-xs"
                   >
                     {isLoading ? (
-                      <ActivityIndicator color="#FAF7F1" />
+                      <ActivityIndicator color="#FFFFFF" size="small" />
                     ) : (
-                      <Text className="font-inter font-bold text-sm text-parchment">Verify & Update</Text>
+                      <Text className="font-inter font-bold text-xs text-white">Verify & Save</Text>
                     )}
                   </Pressable>
                 </View>
@@ -321,7 +328,6 @@ export default function SuperAdminProfileScreen() {
           </View>
         </View>
       </Modal>
-    </ScrollView>
     </View>
   );
 }

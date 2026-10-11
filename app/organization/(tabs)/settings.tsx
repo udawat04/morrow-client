@@ -21,11 +21,11 @@ export default function OrganizationSettingsScreen() {
 
   const confirmDeactivate = () => {
     Alert.alert(
-      "Deactivate Organization Account",
-      "Are you sure you want to deactivate your entire organization account? This will deactivate all branches, managers, and members. (To manage/delete an individual PG, go to the Properties tab).",
+      "Delete Organization Account",
+      "Are you sure you want to permanently delete your entire organization account? All branches, managers, and member data will be deleted. (To manage/delete an individual PG, go to the Properties tab).",
       [
         { text: "Cancel", style: "cancel" },
-        { text: "Deactivate Organization", style: "destructive", onPress: handleDeactivate },
+        { text: "Delete Organization", style: "destructive", onPress: handleDeactivate },
       ]
     );
   };
@@ -36,12 +36,12 @@ export default function OrganizationSettingsScreen() {
       const { deactivateAccount } = require("../../../src/api/auth.api");
       await deactivateAccount();
       Alert.alert(
-        "Account Deactivated",
-        "Your organization account has been successfully deactivated.",
+        "Account Deleted",
+        "Your organization account has been successfully deleted.",
       );
       await logout();
     } catch (err: any) {
-      Alert.alert("Deactivation Failed", err?.response?.data?.message || "Failed to deactivate account.");
+      Alert.alert("Delete Failed", err?.response?.data?.message || "Failed to delete account.");
     } finally {
       setIsDeactivating(false);
     }
@@ -146,7 +146,7 @@ export default function OrganizationSettingsScreen() {
             ) : (
               <>
                 <Ionicons name="trash-outline" size={20} color="#DC2626" />
-                <Text className="font-inter font-bold text-sm text-rose">Deactivate Entire Organization Account</Text>
+                <Text className="font-inter font-bold text-sm text-rose">Delete Entire Organization Account</Text>
               </>
             )}
           </Pressable>

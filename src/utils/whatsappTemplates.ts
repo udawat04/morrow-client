@@ -21,7 +21,7 @@ export interface DynamicTag {
 
 export const DYNAMIC_TAGS: DynamicTag[] = [
   { tag: "{{name}}", labelEn: "Tenant Name", labelHi: "किरायेदार का नाम", description: "Rahul Sharma" },
-  { tag: "{{pg_name}}", labelEn: "PG / Property", labelHi: "पीजी का नाम", description: "Quick PG" },
+  { tag: "{{pg_name}}", labelEn: "PG / Property", labelHi: "पीजी का नाम", description: "PG Quick" },
   { tag: "{{amount}}", labelEn: "Due Amount", labelHi: "बकाया राशि", description: "₹8,500" },
   { tag: "{{room}}", labelEn: "Room No.", labelHi: "कमरा नं.", description: "Room 102" },
   { tag: "{{breakdown}}", labelEn: "Month Breakdown", labelHi: "माह-वार विवरण", description: "• Cycle breakdown" },

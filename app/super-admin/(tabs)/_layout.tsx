@@ -10,11 +10,11 @@ export default function SuperAdminTabsLayout() {
 
   return (
     <Tabs
-      tabBar={(props) => <FloatingTabBar {...props} fadeColor="rgba(250, 247, 241, 0.98)" />}
+      tabBar={(props) => <FloatingTabBar {...props} fadeColor="rgba(248, 250, 252, 0.95)" />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#1B2A4C",
-        tabBarInactiveTintColor: "#5B6478",
+        tabBarActiveTintColor: "#2563EB",
+        tabBarInactiveTintColor: "#64748B",
         tabBarStyle: {
           position: "absolute",
           bottom: (insets.bottom > 0 ? insets.bottom : 0) + 12,
@@ -26,7 +26,7 @@ export default function SuperAdminTabsLayout() {
           borderRadius: 24,
           backgroundColor: Platform.OS === "android" ? "#FFFFFF" : "transparent",
           borderWidth: 1,
-          borderColor: Platform.OS === "android" ? "#E2E8F0" : "rgba(91, 100, 120, 0.18)",
+          borderColor: Platform.OS === "android" ? "#E2E8F0" : "rgba(226, 232, 240, 0.8)",
           elevation: 10,
           shadowColor: "#0F172A",
           shadowOffset: { width: 0, height: 4 },
@@ -45,7 +45,7 @@ export default function SuperAdminTabsLayout() {
                 {
                   borderRadius: 24,
                   overflow: "hidden",
-                  backgroundColor: "rgba(250, 247, 241, 0.85)",
+                  backgroundColor: "rgba(255, 255, 255, 0.85)",
                 },
               ]}
             />
@@ -81,8 +81,8 @@ export default function SuperAdminTabsLayout() {
       <Tabs.Screen
         name="organizations"
         options={{
-          title: "Organizations",
-          tabBarLabel: "Orgs",
+          title: "Properties & Orgs",
+          tabBarLabel: "Properties",
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "business" : "business-outline"} size={22} color={color} />
           ),
@@ -92,11 +92,7 @@ export default function SuperAdminTabsLayout() {
       <Tabs.Screen
         name="pgs"
         options={{
-          title: "PGs & Deletions",
-          tabBarLabel: "PGs",
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? "home" : "home-outline"} size={22} color={color} />
-          ),
+          href: null,
         }}
       />
 
@@ -127,14 +123,6 @@ export default function SuperAdminTabsLayout() {
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "lock-closed" : "lock-closed-outline"} size={22} color={color} />
           ),
-        }}
-      />
-
-      {/* Hide unused correction tab from bar if still exists */}
-      <Tabs.Screen
-        name="corrections"
-        options={{
-          href: null,
         }}
       />
     </Tabs>

@@ -77,7 +77,7 @@ export async function getSuperAdminOrganizationById(id: string): Promise<any> {
 
 export async function updateSuperAdminOrganizationStatus(
   id: string,
-  status: "ACTIVE" | "SUSPENDED",
+  status: "ACTIVE" | "SUSPENDED" | "DEACTIVATED",
 ): Promise<any> {
   const res = await apiClient.patch(API.SUPER_ADMIN.ORGANIZATION_STATUS(id), { status });
   return res.data.data;
@@ -167,6 +167,19 @@ export async function updateSuperAdminSubscriptionOverride(
   input: any,
 ): Promise<any> {
   const res = await apiClient.patch(API.SUPER_ADMIN.SUBSCRIPTION_OVERRIDE(id), input);
+  return res.data.data;
+}
+
+export async function approveSuperAdminSubscription(id: string): Promise<any> {
+  const res = await apiClient.post(API.SUPER_ADMIN.SUBSCRIPTION_APPROVE(id));
+  return res.data.data;
+}
+
+export async function rejectSuperAdminSubscription(
+  id: string,
+  rejectionReason: string,
+): Promise<any> {
+  const res = await apiClient.post(API.SUPER_ADMIN.SUBSCRIPTION_REJECT(id), { rejectionReason });
   return res.data.data;
 }
 

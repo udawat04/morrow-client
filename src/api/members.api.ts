@@ -1,7 +1,7 @@
 import { apiClient } from "./client";
 import { API } from "../constants/api";
 import type { ApiResponse } from "../types/api.types";
-import type { Member, MemberFormInput } from "../types/member.types";
+import type { Member, MemberFormInput, PaySecurityDepositInput } from "../types/member.types";
 
 function appendValue(formData: FormData, key: string, value: unknown) {
   if (value === undefined || value === null || value === "") return;
@@ -120,5 +120,33 @@ export async function updateMember(id: string, input: MemberFormInput): Promise<
 
 export async function checkoutMember(id: string): Promise<Member> {
   const response = await apiClient.post<ApiResponse<Member>>(API.MEMBERS.CHECKOUT(id));
+  return response.data.data;
+}
+
+export async function payMemberSecurityDeposit(
+  id: string,
+  input: PaySecurityDepositInput,
+): Promise<Member> {
+  const response = await apiClient.post<ApiResponse<Member>>(
+    `/members/${id}/security-deposit/pay`,
+    input,
+  );
+  return response.data.data;
+}
+
+export async function updateMemberSecurityDeposit(
+  id: string,
+  input: {
+    securityDepositAmount?: number;
+    securityDepositStatus: "PENDING" | "PAID";
+    paymentMethod?: "CASH" | "UPI";
+    paymentDate?: Date | string;
+    note?: string;
+  },
+): Promise<Member> {
+  const response = await apiClient.patch<ApiResponse<Member>>(
+    `/members/${id}/security-deposit`,
+    input,
+  );
   return response.data.data;
 }

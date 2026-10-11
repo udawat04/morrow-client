@@ -76,6 +76,11 @@ export async function updateExpenseProduct(id: string, input: { name?: string; c
   return response.data.data;
 }
 
+export async function deleteExpenseProduct(id: string): Promise<ExpenseProduct> {
+  const response = await apiClient.delete<ApiResponse<ExpenseProduct>>(API.EXPENSES.PRODUCT(id));
+  return response.data.data;
+}
+
 export async function requestEditExpense(id: string): Promise<Expense> {
   const response = await apiClient.post<ApiResponse<Expense>>(API.EXPENSES.REQUEST_EDIT(id));
   return response.data.data;

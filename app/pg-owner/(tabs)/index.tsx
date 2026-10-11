@@ -24,6 +24,7 @@ import { LoadingState } from "../../../src/components/common/ScreenState";
 import { useToast } from "../../../src/components/ui/Toast";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import WhatsAppEditModal, { WhatsAppTargetMember } from "../../../src/components/whatsapp/WhatsAppEditModal";
+import SubscriptionBanner from "../../../src/components/subscription/SubscriptionBanner";
 
 interface DueMemberCycle {
   _id: string;
@@ -275,7 +276,7 @@ export default function PGOwnerDashboard() {
               <Ionicons name="business" size={16} color="#FFF" />
             </View>
             <Text style={styles.brandName} numberOfLines={1}>
-              {selectedPgName ? selectedPgName.charAt(0).toUpperCase() + selectedPgName.slice(1) : "Quick PG"}
+              {selectedPgName ? selectedPgName.charAt(0).toUpperCase() + selectedPgName.slice(1) : "PG Quick"}
             </Text>
           </View>
 
@@ -289,6 +290,9 @@ export default function PGOwnerDashboard() {
             </Text>
           </TouchableOpacity>
         </View>
+
+        {/* Subscription Status & Expiry Banner */}
+        <SubscriptionBanner />
 
         {/* Greeting Section */}
         <View style={styles.greetingBlock}>
@@ -502,6 +506,12 @@ export default function PGOwnerDashboard() {
                       </View>
 
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                        {g.member?.securityDepositStatus === "PENDING" && Number(g.member?.securityDepositAmount || 0) > 0 && (
+                          <View style={{ backgroundColor: "#FEF3C7", borderColor: "#FDE68A", borderWidth: 1, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 3 }}>
+                            <Ionicons name="shield-outline" size={10} color="#D97706" />
+                            <Text style={{ fontFamily: "Inter", fontSize: 9.5, fontWeight: "700", color: "#D97706" }}>DEPOSIT DUE</Text>
+                          </View>
+                        )}
                         {g.cycles.length > 1 && (
                           <View style={styles.dueCyclesBadge}>
                             <Text style={styles.dueCyclesBadgeText}>{g.cycles.length} MONTHS</Text>

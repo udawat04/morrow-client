@@ -71,20 +71,20 @@ export default function MonthWiseRentScreen() {
                 <Ionicons name="chevron-forward" size={20} color="#5B6478" />
               </View>
 
-              <View className="flex-row justify-between bg-slate-50 border border-slate/10 rounded-2xl p-3">
-                <View className="flex-1 border-r border-slate/10 items-center">
-                  <Text className="font-inter font-semibold text-[10px] text-slate uppercase tracking-widest mb-1">Total Due</Text>
-                  <Text className="font-plex font-bold text-ink text-base">₹{group.totalRent.toLocaleString("en-IN")}</Text>
+              <View className="flex-row justify-between bg-slate-50 border border-slate/10 rounded-2xl p-2.5">
+                <View className="flex-1 border-r border-slate/10 items-center px-1">
+                  <Text numberOfLines={1} adjustsFontSizeToFit className="font-inter font-semibold text-[10px] text-slate uppercase tracking-tight mb-1">Total Due</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} className="font-plex font-bold text-ink text-sm">₹{group.totalRent.toLocaleString("en-IN")}</Text>
                 </View>
                 
-                <View className="flex-1 border-r border-slate/10 items-center">
-                  <Text className="font-inter font-semibold text-[10px] text-emerald-700 uppercase tracking-widest mb-1">Collected</Text>
-                  <Text className="font-plex font-bold text-emerald-700 text-base">₹{group.totalCollected.toLocaleString("en-IN")}</Text>
+                <View className="flex-1 border-r border-slate/10 items-center px-1">
+                  <Text numberOfLines={1} adjustsFontSizeToFit className="font-inter font-semibold text-[10px] text-emerald-700 uppercase tracking-tight mb-1">Collected</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} className="font-plex font-bold text-emerald-700 text-sm">₹{group.totalCollected.toLocaleString("en-IN")}</Text>
                 </View>
                 
-                <View className="flex-1 items-center">
-                  <Text className="font-inter font-semibold text-[10px] text-rose uppercase tracking-widest mb-1">Remaining</Text>
-                  <Text className="font-plex font-bold text-rose text-base">₹{group.totalRemaining.toLocaleString("en-IN")}</Text>
+                <View className="flex-1 items-center px-1">
+                  <Text numberOfLines={1} adjustsFontSizeToFit className="font-inter font-semibold text-[10px] text-rose uppercase tracking-tight mb-1">Remaining</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} className="font-plex font-bold text-rose text-sm">₹{group.totalRemaining.toLocaleString("en-IN")}</Text>
                 </View>
               </View>
             </Pressable>

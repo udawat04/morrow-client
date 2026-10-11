@@ -72,7 +72,7 @@ export default function AddRoomScreen() {
             Add Room
           </Text>
           <Text className="font-inter text-xs text-ink-soft mt-1">
-            Create a new room in Quick PG
+            Create a new room in PG Quick
           </Text>
         </View>
 

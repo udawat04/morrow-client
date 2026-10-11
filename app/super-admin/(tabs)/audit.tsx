@@ -11,9 +11,12 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getSuperAdminAuditLogs } from "../../../src/api/super-admin";
+import { useToast } from "../../../src/components/ui/Toast";
 
 export default function SuperAdminAuditScreen() {
   const insets = useSafeAreaInsets();
+  const toast = useToast();
+
   const [logs, setLogs] = useState<any[]>([]);
   const [pagination, setPagination] = useState<any>(null);
   const [page, setPage] = useState(1);
@@ -33,8 +36,8 @@ export default function SuperAdminAuditScreen() {
       setLogs(res.data);
       setPagination(res.pagination);
       setPage(targetPage);
-    } catch (err) {
-      console.error("Failed to load audit logs:", err);
+    } catch (err: any) {
+      toast.show(err?.response?.data?.message || "Failed to load audit logs.", "error");
     } finally {
       setIsLoading(false);
       setRefreshing(false);
@@ -51,84 +54,132 @@ export default function SuperAdminAuditScreen() {
   };
 
   return (
-    <View className="flex-1 bg-parchment" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-app-bg" style={{ paddingTop: insets.top }}>
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 16,
-          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 88,
+          paddingBottom: (insets.bottom > 0 ? insets.bottom : 12) + 96,
         }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#1B2A4C"]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#2563EB"]} />}
       >
-        {/* Title */}
+        {/* Header */}
         <View className="mb-5">
-          <Text className="font-inter font-bold text-xs uppercase tracking-widest text-slate">
-            Security & Compliance
+          <Text className="font-inter font-bold text-xs uppercase tracking-widest text-text-secondary">
+            Compliance & Security Logs
           </Text>
-          <Text className="font-fraunces text-3xl text-ink mt-1">Platform Audit Trail</Text>
+          <Text className="font-fraunces text-3xl font-bold text-text-heading mt-0.5">Audit Trail</Text>
+          <Text className="font-inter text-xs text-text-secondary mt-1">
+            Immutable log of all user registrations, status overrides, and administrative actions.
+          </Text>
         </View>
 
         {/* Search */}
-        <View className="bg-white rounded-2xl border border-slate/20 px-4 py-2.5 flex-row items-center gap-3 mb-4 shadow-sm">
-          <Ionicons name="search-outline" size={20} color="#5B6478" />
+        <View className="bg-white rounded-2xl border border-card-border px-4 py-2.5 flex-row items-center gap-3 mb-4 shadow-xs">
+          <Ionicons name="search-outline" size={18} color="#64748B" />
           <TextInput
-            placeholder="Search audit actions, descriptions, actors..."
-            placeholderTextColor="#5B6478"
+            placeholder="Search by action, description, actor name..."
+            placeholderTextColor="#94A3B8"
             value={search}
             onChangeText={setSearch}
             onSubmitEditing={() => loadLogs(1)}
             returnKeyType="search"
-            className="flex-1 font-inter text-ink text-sm py-1"
+            className="flex-1 font-inter text-text-heading text-xs py-1"
           />
           {search ? (
             <Pressable onPress={() => setSearch("")}>
-              <Ionicons name="close-circle" size={18} color="#5B6478" />
+              <Ionicons name="close-circle" size={18} color="#94A3B8" />
             </Pressable>
           ) : null}
         </View>
 
         {/* Role Filters */}
-        <View className="flex-row gap-2 mb-6">
-          <FilterTab label="All Roles" active={roleFilter === undefined} onPress={() => setRoleFilter(undefined)} />
-          <FilterTab label="Super Admin" active={roleFilter === "SUPER_ADMIN"} onPress={() => setRoleFilter("SUPER_ADMIN")} />
-          <FilterTab label="Org Owners" active={roleFilter === "ORGANIZATION_OWNER"} onPress={() => setRoleFilter("ORGANIZATION_OWNER")} />
-          <FilterTab label="PG Owners" active={roleFilter === "PG_OWNER"} onPress={() => setRoleFilter("PG_OWNER")} />
-        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-5">
+          <View className="flex-row gap-2">
+            {[
+              { id: undefined, label: "All Roles" },
+              { id: "SUPER_ADMIN", label: "Super Admin" },
+              { id: "ORGANIZATION_OWNER", label: "Org Owners" },
+              { id: "PG_OWNER", label: "PG Owners" },
+              { id: "PG_MANAGER", label: "Managers" },
+            ].map((rf) => (
+              <Pressable
+                key={String(rf.id)}
+                onPress={() => setRoleFilter(rf.id)}
+                className={`px-3.5 py-2 rounded-xl border ${
+                  roleFilter === rf.id
+                    ? "bg-brand-blue border-brand-blue shadow-xs"
+                    : "bg-white border-card-border"
+                }`}
+              >
+                <Text
+                  className={`font-inter text-xs font-semibold ${
+                    roleFilter === rf.id ? "text-white" : "text-text-secondary"
+                  }`}
+                >
+                  {rf.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </ScrollView>
 
-        {/* Audit List */}
+        {/* Logs List */}
         {isLoading ? (
-          <View className="py-12 items-center">
-            <ActivityIndicator size="large" color="#1B2A4C" />
+          <View className="py-16 items-center">
+            <ActivityIndicator size="large" color="#2563EB" />
+            <Text className="font-inter text-xs text-text-secondary mt-2">Loading audit events...</Text>
           </View>
         ) : logs.length === 0 ? (
-          <View className="bg-white rounded-3xl p-8 border border-slate/15 items-center">
-            <Ionicons name="shield-checkmark-outline" size={48} color="#5B6478" />
-            <Text className="font-inter font-semibold text-ink text-base mt-3">No audit logs found</Text>
+          <View className="bg-white rounded-3xl p-8 border border-card-border items-center shadow-xs">
+            <View className="w-14 h-14 rounded-2xl bg-brand-blue-light items-center justify-center mb-3">
+              <Ionicons name="shield-checkmark-outline" size={28} color="#2563EB" />
+            </View>
+            <Text className="font-fraunces text-lg font-bold text-text-heading text-center">
+              No Audit Records Found
+            </Text>
+            <Text className="font-inter text-xs text-text-secondary text-center mt-1">
+              Adjust your search query or role filter.
+            </Text>
           </View>
         ) : (
           <View className="gap-3 mb-6">
             {logs.map((log) => (
-              <View key={log.id || log._id} className="bg-white rounded-2xl p-4 border border-slate/15 shadow-sm">
-                <View className="flex-row items-center justify-between mb-1.5">
-                  <View className="bg-slate/10 px-2 py-0.5 rounded-md">
-                    <Text className="font-mono text-xs font-bold text-ink">{log.action}</Text>
+              <View
+                key={log.id}
+                className="bg-white rounded-3xl p-4 border border-card-border shadow-xs"
+              >
+                <View className="flex-row items-start justify-between mb-1.5">
+                  <View className="flex-1 pr-2 min-w-0">
+                    <Text className="font-inter font-bold text-sm text-text-heading shrink" numberOfLines={1}>
+                      {log.action}
+                    </Text>
+                    <Text className="font-inter text-xs text-brand-blue font-semibold mt-0.5">
+                      By {log.actorName || "System"} ({log.actorRole || "SYSTEM"})
+                    </Text>
                   </View>
-                  <Text className="font-inter text-[10px] text-slate">
+                  <Text className="font-inter text-[10px] text-text-muted shrink-0">
                     {new Date(log.createdAt).toLocaleString()}
                   </Text>
                 </View>
 
-                <Text className="font-inter text-xs text-ink leading-5 mb-2">{log.description}</Text>
-
-                <View className="pt-2 border-t border-slate/10 flex-row items-center justify-between">
-                  <Text className="font-inter text-[11px] text-gold font-semibold">
-                    Actor: {log.actorName || "System"}
+                {log.description ? (
+                  <Text className="font-inter text-xs text-text-secondary mt-1">
+                    {log.description}
                   </Text>
-                  <View className="bg-parchment px-2 py-0.5 rounded-full border border-slate/15">
-                    <Text className="font-inter text-[10px] text-slate font-medium">{log.actorRole}</Text>
+                ) : null}
+
+                {log.entityType ? (
+                  <View className="mt-2 pt-2 border-t border-card-border flex-row items-center gap-2">
+                    <Text className="font-inter text-[11px] text-text-muted">Target:</Text>
+                    <View className="bg-slate-100 px-2 py-0.5 rounded-md">
+                      <Text className="font-inter text-[10px] text-text-secondary font-mono">
+                        {log.entityType} {log.entityId ? `#${String(log.entityId).slice(-6)}` : ""}
+                      </Text>
+                    </View>
                   </View>
-                </View>
+                ) : null}
               </View>
             ))}
           </View>
@@ -136,24 +187,20 @@ export default function SuperAdminAuditScreen() {
 
         {/* Pagination */}
         {pagination && pagination.totalPages > 1 ? (
-          <View className="flex-row items-center justify-between bg-white rounded-2xl p-3 border border-slate/15 mb-6">
+          <View className="flex-row items-center justify-between bg-white rounded-2xl p-3 border border-card-border mb-6 shadow-xs">
             <Pressable
               disabled={!pagination.hasPreviousPage}
               onPress={() => loadLogs(page - 1)}
               className={`px-4 py-2 rounded-xl ${
-                pagination.hasPreviousPage ? "bg-ink" : "bg-slate/10"
+                pagination.hasPreviousPage ? "bg-brand-navy" : "bg-slate-100 opacity-50"
               }`}
             >
-              <Text
-                className={`font-inter font-semibold text-xs ${
-                  pagination.hasPreviousPage ? "text-parchment" : "text-slate"
-                }`}
-              >
+              <Text className={`font-inter font-bold text-xs ${pagination.hasPreviousPage ? "text-white" : "text-text-muted"}`}>
                 Previous
               </Text>
             </Pressable>
 
-            <Text className="font-inter font-semibold text-xs text-ink">
+            <Text className="font-inter font-semibold text-xs text-text-secondary">
               Page {pagination.page} of {pagination.totalPages}
             </Text>
 
@@ -161,14 +208,10 @@ export default function SuperAdminAuditScreen() {
               disabled={!pagination.hasNextPage}
               onPress={() => loadLogs(page + 1)}
               className={`px-4 py-2 rounded-xl ${
-                pagination.hasNextPage ? "bg-ink" : "bg-slate/10"
+                pagination.hasNextPage ? "bg-brand-navy" : "bg-slate-100 opacity-50"
               }`}
             >
-              <Text
-                className={`font-inter font-semibold text-xs ${
-                  pagination.hasNextPage ? "text-parchment" : "text-slate"
-                }`}
-              >
+              <Text className={`font-inter font-bold text-xs ${pagination.hasNextPage ? "text-white" : "text-text-muted"}`}>
                 Next
               </Text>
             </Pressable>
@@ -176,32 +219,5 @@ export default function SuperAdminAuditScreen() {
         ) : null}
       </ScrollView>
     </View>
-  );
-}
-
-function FilterTab({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      className={`px-3 py-1.5 rounded-xl border ${
-        active ? "bg-ink border-ink" : "bg-white border-slate/20"
-      }`}
-    >
-      <Text
-        className={`font-inter font-semibold text-xs ${
-          active ? "text-parchment" : "text-ink"
-        }`}
-      >
-        {label}
-      </Text>
-    </Pressable>
   );
 }

@@ -326,7 +326,7 @@ export default function ExpensesScreen() {
                           <Text className="font-inter font-bold text-ink-dark text-sm" numberOfLines={1}>
                             {item.productName}
                           </Text>
-                          <Text className="font-inter text-[11px] text-ink-soft mt-0.5">
+                          <Text className="font-inter text-[11px] text-ink-soft mt-0.5" numberOfLines={1}>
                             {item.categoryName || "Uncategorized"}
                           </Text>
                         </View>

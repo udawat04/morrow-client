@@ -15,6 +15,7 @@ import {
 } from "../../../src/api/organization.api";
 import { useAuth } from "../../../src/auth/auth-context";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import SubscriptionBanner from "../../../src/components/subscription/SubscriptionBanner";
 
 export default function OrganizationDashboardScreen() {
   const { user, switchPg } = useAuth();
@@ -95,6 +96,9 @@ export default function OrganizationDashboardScreen() {
           <Text className="font-inter font-semibold text-xs text-white">Add PG</Text>
         </Pressable>
       </View>
+
+      {/* Subscription Status & Expiry Banner */}
+      <SubscriptionBanner />
 
       {/* Main KPI Grid */}
       <View className="flex-row flex-wrap gap-3 mb-6">

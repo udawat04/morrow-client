@@ -22,3 +22,43 @@ export async function getPublicPlans(type?: "SINGLE_PG" | "ORGANIZATION"): Promi
   const response = await apiClient.get<ApiResponse<PlanItem[]>>(url);
   return response.data.data;
 }
+
+export interface PlanUsageStats {
+  membersUsed: number;
+  membersLimit: number;
+  membersPercent: number;
+  roomsUsed: number;
+  roomsLimit: number;
+  roomsPercent: number;
+  pgsUsed?: number;
+  pgsLimit?: number;
+  pgsPercent?: number;
+}
+
+export interface MySubscriptionResponse {
+  subscription: any;
+  plan: PlanItem;
+  status: string;
+  isPendingApproval: boolean;
+  isTrial: boolean;
+  daysRemaining: number;
+  isExpired: boolean;
+  showRenewalReminder: boolean;
+  limits?: {
+    maxMembers: number;
+    maxRooms: number;
+    maxPgs?: number;
+  };
+  usage: PlanUsageStats | null;
+  rejectionReason: string | null;
+}
+
+export async function getMySubscription(): Promise<MySubscriptionResponse> {
+  const response = await apiClient.get<ApiResponse<MySubscriptionResponse>>(API.PLANS.MY_SUBSCRIPTION);
+  return response.data.data;
+}
+
+export async function selectPlan(planId: string): Promise<any> {
+  const response = await apiClient.post<ApiResponse<any>>(API.PLANS.SELECT, { planId });
+  return response.data.data;
+}
