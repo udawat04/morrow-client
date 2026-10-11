@@ -97,9 +97,6 @@ export default function OrganizationDashboardScreen() {
         </Pressable>
       </View>
 
-      {/* Subscription Status & Expiry Banner */}
-      <SubscriptionBanner />
-
       {/* Main KPI Grid */}
       <View className="flex-row flex-wrap gap-3 mb-6">
         <MetricCard
@@ -135,6 +132,9 @@ export default function OrganizationDashboardScreen() {
           onPress={() => router.push("/organization/rent-breakdown" as any)}
         />
       </View>
+
+      {/* Subscription Status & Expiry Banner */}
+      <SubscriptionBanner sectionTitle="Plan & Subscription" refreshTrigger={refreshing} />
 
       {/* Rent Financial Overview Banner */}
       <View className="bg-white rounded-3xl p-5 border border-card-border mb-6 shadow-xs">

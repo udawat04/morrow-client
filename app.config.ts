@@ -85,10 +85,20 @@ const config: ExpoConfig = {
 
   extra: {
     router: {},
+
+    eas: {
+      projectId: "fff04a19-ce64-4951-9d41-e2a89f386df8",
+    },
   },
 
   runtimeVersion: {
     policy: "appVersion",
+  },
+
+  updates: {
+    url: "https://u.expo.dev/fff04a19-ce64-4951-9d41-e2a89f386df8",
+    checkAutomatically: "ON_LOAD",
+    fallbackToCacheTimeout: 5000,
   },
 };
 

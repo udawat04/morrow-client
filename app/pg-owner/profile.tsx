@@ -454,7 +454,7 @@ export default function ProfileScreen() {
 
                 {/* Upgrade / Change Plan Trigger */}
                 <TouchableOpacity
-                  onPress={() => setUpgradeModalOpen(true)}
+                  onPress={() => router.push("/pg-owner/plans" as any)}
                   activeOpacity={0.8}
                   className="h-11 rounded-xl bg-ink-dark items-center justify-center flex-row gap-2 px-3 border border-line"
                 >

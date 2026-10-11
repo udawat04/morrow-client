@@ -43,6 +43,7 @@ export default function PGOwnerLayout() {
           headerBackTitle: "Back",
         }}
       />
+      <Stack.Screen name="plans" options={{ title: "Subscription Plans" }} />
       <Stack.Screen name="rooms/index" options={{ title: "Rooms" }} />
       <Stack.Screen name="rooms/add" options={{ title: "Add Room" }} />
       <Stack.Screen name="rooms/[id]" options={{ title: "Room Details" }} />

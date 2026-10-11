@@ -291,9 +291,6 @@ export default function PGOwnerDashboard() {
           </TouchableOpacity>
         </View>
 
-        {/* Subscription Status & Expiry Banner */}
-        <SubscriptionBanner />
-
         {/* Greeting Section */}
         <View style={styles.greetingBlock}>
           <Text style={styles.eyebrow}>{todayStr} · TODAY{"'S"} STATUS</Text>
@@ -406,6 +403,9 @@ export default function PGOwnerDashboard() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Plan Upgrade & Subscription Banner */}
+        <SubscriptionBanner sectionTitle="Plan Upgrade" refreshTrigger={refreshing} />
 
         {/* Rent Cycles / Billing Status (2 Columns) */}
         <View style={styles.section}>

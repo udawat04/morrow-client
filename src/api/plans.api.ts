@@ -13,6 +13,7 @@ export interface PlanItem {
   maxMembers?: number;
   maxRooms?: number;
   maxPgs?: number;
+  maxManagers?: number;
   isPopular?: boolean;
   features?: Record<string, boolean>;
 }
@@ -53,6 +54,26 @@ export interface MySubscriptionResponse {
   rejectionReason: string | null;
 }
 
+type SubscriptionChangeCallback = () => void;
+const subscriptionListeners = new Set<SubscriptionChangeCallback>();
+
+export function subscribeToSubscriptionChanges(cb: SubscriptionChangeCallback) {
+  subscriptionListeners.add(cb);
+  return () => {
+    subscriptionListeners.delete(cb);
+  };
+}
+
+export function notifySubscriptionChanged() {
+  subscriptionListeners.forEach((cb) => {
+    try {
+      cb();
+    } catch (e) {
+      console.warn("Error in subscription listener:", e);
+    }
+  });
+}
+
 export async function getMySubscription(): Promise<MySubscriptionResponse> {
   const response = await apiClient.get<ApiResponse<MySubscriptionResponse>>(API.PLANS.MY_SUBSCRIPTION);
   return response.data.data;
@@ -60,5 +81,6 @@ export async function getMySubscription(): Promise<MySubscriptionResponse> {
 
 export async function selectPlan(planId: string): Promise<any> {
   const response = await apiClient.post<ApiResponse<any>>(API.PLANS.SELECT, { planId });
+  notifySubscriptionChanged();
   return response.data.data;
 }
