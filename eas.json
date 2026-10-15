@@ -32,7 +32,7 @@
       "environment": "production",
       "env": {
         "APP_VARIANT": "production",
-        "EXPO_PUBLIC_API_URL": "https://morrow-server.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://pgquick-manager-server.onrender.com"
       }
     }
   },

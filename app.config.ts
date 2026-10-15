@@ -19,6 +19,18 @@ const config: ExpoConfig = {
 
   userInterfaceStyle: "automatic",
 
+  splash: {
+    backgroundColor: "#FAF7F1",
+    image: "./assets/images/pg-quick-light-logo.png",
+    resizeMode: "contain",
+
+    dark: {
+      backgroundColor: "#1B2A4C",
+      image: "./assets/images/pg-quick-dark-logo.png",
+      resizeMode: "contain",
+    },
+  },
+
   ios: {
     icon: "./assets/images/pg-quick-light-appicon.png",
     bundleIdentifier: isPreview ? "com.pgquickmanager.app.preview" : "com.pgquickmanager.app",
@@ -45,6 +57,8 @@ const config: ExpoConfig = {
 
   plugins: [
     "expo-router",
+    "expo-image",
+    "expo-web-browser",
 
     [
       "expo-splash-screen",

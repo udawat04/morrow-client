@@ -67,6 +67,11 @@ module.exports = {
         inter: ["System"],
         plex: ["System"],
       },
+
+      flex: {
+        2: "2 2 0%",
+        3: "3 3 0%",
+      },
     },
   },
 

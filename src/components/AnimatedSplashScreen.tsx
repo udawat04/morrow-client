@@ -15,9 +15,9 @@ interface AnimatedSplashScreenProps {
 export function AnimatedSplashScreen({ onAnimationEnd }: AnimatedSplashScreenProps) {
   const colorScheme = useColorScheme();
 
-  // Animation values
-  const logoScale = useSharedValue(0.7);
-  const logoOpacity = useSharedValue(0);
+  // Animation values - start at full scale and opacity to seamlessly continue from the native splash screen
+  const logoScale = useSharedValue(1);
+  const logoOpacity = useSharedValue(1);
   const screenOpacity = useSharedValue(1);
 
   const isDark = colorScheme === "dark";
@@ -28,20 +28,16 @@ export function AnimatedSplashScreen({ onAnimationEnd }: AnimatedSplashScreenPro
     : require("../../assets/images/pg-quick-light-logo.png");
 
   useEffect(() => {
-    // 1. Fade and scale in the logo
-    logoOpacity.value = withTiming(1, { duration: 600 });
-    logoScale.value = withTiming(1, { duration: 600 });
-
-    // 2. Wait, then fade out the screen and trigger completion callback
+    // Smoothly fade out the splash screen after a short hold to reveal the app
     screenOpacity.value = withDelay(
-      1200,
-      withTiming(0, { duration: 400 }, (finished) => {
+      700,
+      withTiming(0, { duration: 350 }, (finished) => {
         if (finished) {
           runOnJS(onAnimationEnd)();
         }
       })
     );
-  }, [logoOpacity, logoScale, screenOpacity, onAnimationEnd]);
+  }, [screenOpacity, onAnimationEnd]);
 
   const logoStyle = useAnimatedStyle(() => ({
     opacity: logoOpacity.value,

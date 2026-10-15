@@ -921,15 +921,17 @@ export default function SignupScreen() {
             <View className="flex-row gap-3">
               <Pressable
                 onPress={() => setStep(1)}
-                className="flex-1 h-14 rounded-2xl bg-white border border-slate/25 items-center justify-center active:opacity-80"
+                style={{ flex: 1 }}
+                className="h-14 rounded-2xl bg-white border border-slate/25 items-center justify-center active:opacity-80 px-3"
               >
                 <Text className="font-inter font-semibold text-ink text-sm">← Back</Text>
               </Pressable>
               <Pressable
                 onPress={handleProceedStep2}
-                className="flex-2 h-14 rounded-2xl bg-ink items-center justify-center flex-row active:opacity-90"
+                style={{ flex: 2 }}
+                className="h-14 rounded-2xl bg-ink items-center justify-center flex-row active:opacity-90 px-4"
               >
-                <Text className="font-inter font-semibold text-parchment text-sm mr-2">
+                <Text className="font-inter font-semibold text-parchment text-sm mr-2" numberOfLines={1}>
                   Continue to Plan
                 </Text>
                 <Ionicons name="arrow-forward" size={16} color="#FAF7F1" />
@@ -1001,21 +1003,23 @@ export default function SignupScreen() {
             <View className="flex-row gap-3">
               <Pressable
                 onPress={() => setStep(2)}
-                className="flex-1 h-14 rounded-2xl bg-white border border-slate/25 items-center justify-center active:opacity-80"
+                style={{ flex: 1 }}
+                className="h-14 rounded-2xl bg-white border border-slate/25 items-center justify-center active:opacity-80 px-3"
               >
                 <Text className="font-inter font-semibold text-ink text-sm">← Back</Text>
               </Pressable>
               <Pressable
                 disabled={isSubmitting}
                 onPress={mode === "SINGLE_PG" ? submitSingle : submitOrg}
-                className={`flex-2 h-14 rounded-2xl items-center justify-center ${
+                style={{ flex: 2 }}
+                className={`h-14 rounded-2xl items-center justify-center px-4 ${
                   isSubmitting ? "bg-ink/60" : "bg-ink active:opacity-90"
                 }`}
               >
                 {isSubmitting ? (
                   <ActivityIndicator color="#FAF7F1" />
                 ) : (
-                  <Text className="font-inter font-semibold text-parchment text-sm">
+                  <Text className="font-inter font-semibold text-parchment text-sm" numberOfLines={1}>
                     Verify & Create Account
                   </Text>
                 )}
