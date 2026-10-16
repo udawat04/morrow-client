@@ -19,18 +19,6 @@ const config: ExpoConfig = {
 
   userInterfaceStyle: "automatic",
 
-  splash: {
-    backgroundColor: "#FAF7F1",
-    image: "./assets/images/pg-quick-light-logo.png",
-    resizeMode: "contain",
-
-    dark: {
-      backgroundColor: "#1B2A4C",
-      image: "./assets/images/pg-quick-dark-logo.png",
-      resizeMode: "contain",
-    },
-  },
-
   ios: {
     icon: "./assets/images/pg-quick-light-appicon.png",
     bundleIdentifier: isPreview ? "com.pgquickmanager.app.preview" : "com.pgquickmanager.app",
@@ -63,15 +51,12 @@ const config: ExpoConfig = {
     [
       "expo-splash-screen",
       {
+        // No image — logo is shown only on the custom AnimatedSplashScreen
         backgroundColor: "#FAF7F1",
-        image: "./assets/images/pg-quick-light-logo.png",
-        imageWidth: 200,
         resizeMode: "contain",
 
         dark: {
           backgroundColor: "#1B2A4C",
-          image: "./assets/images/pg-quick-dark-logo.png",
-          imageWidth: 200,
           resizeMode: "contain",
         },
       },
